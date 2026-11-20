@@ -1,66 +1,61 @@
-# Vizuálny štýl webu
-
-Táto referencia vychádza zo screenshotu Condor Logistics. Farebné kódy sú
-vizuálne odhady zo screenshotu, nie hodnoty získané zo zdrojového kódu.
+# Vizuálny štýl portfólia
 
 ## Celkový dojem
 
-Moderný, sebavedomý a prémiový logistický web s tmavým, industriálnym
-charakterom. Tmavé uhlové pozadie vytvára kontrast pre výrazné fotografie
-kontajnerov, zatiaľ čo teplá žltá pripomína farbu nákladných kontajnerov a slúži
-ako hlavný akcent. Rozloženie je prehľadné a modulárne, s veľkými nadpismi,
-zaoblenými kartami a dostatkom priestoru medzi sekciami. Udržiavať dojem
-profesionality a robustnosti bez zbytočných dekorácií.
+Svetlý, čistý a moderný vizuál s dostatkom voľného priestoru. Mliečne biele
+pozadie dopĺňajú vybrané béžové plochy, výrazná žltá pre hlavné akcenty a
+jemná šalviová zelená len na drobné dekoratívne detaily. Nadpisy a texty
+zostávajú grafitové, aby boli dobre čitateľné.
 
 ## Farebná paleta
 
-| Použitie | Odhadovaná farba |
+| Použitie | Farba |
 | --- | --- |
-| Hlavné pozadie stránky | `#2C2C2C` |
-| Karty a vyvýšené tmavé plochy | `#414141` |
-| Jemné okraje a oddeľovače | `#525252` |
-| Hlavný text na tmavom pozadí | `#F5F3F0` |
-| Sekundárny text na tmavom pozadí | `#B8B8B8` |
-| Svetlé tlačidlá a informačné karty | `#F4F1EE` |
-| Text na svetlých plochách | `#191919` |
-| Primárny akcent a zvýraznené CTA | `#FFC43D` |
-| Tmavomodrý tón v hero-fotografii | `#073B4A` |
+| Hlavné pozadie stránky | `#FAF9F6` |
+| Pozadie vybraných sekcií | `#F0EDE6` |
+| Hlavná akcentová farba a CTA | `#FFC43D` |
+| Jemné dekoratívne detaily | `#A8B49A` |
+| Nadpisy a hlavný text | `#343434` |
+| Pozadie kariet | `#FFFFFF` |
+| Sekundárny text | `#6B6A66` |
 
-Žltú používať cielene na hlavné výzvy na akciu, malé stavové ikony a dôležité
-zvýraznenia. Biela a krémová sú určené najmä na kontrastné tlačidlá a informačné
-bloky, nie ako hlavné pozadie stránky.
+Udržiavať približné rozloženie 80 % svetlých neutrálnych plôch, 15 % žltých
+akcentov a najviac 5 % šalviových detailov. Žltá má zostať sýta a výrazná;
+nepoužívať pastelové odtiene. Zelenú vyhradiť pre malé značky, obrysy a
+dekoratívne prvky, nie pre veľké plochy. Nepoužívať tyrkysovú ani tmavé
+dominantné pozadia.
 
 ## Písmo a typografia
 
-- Použiť moderné bezpätkové písmo; vzhľadu zodpovedá **Inter**, prípadne
-  **Manrope** alebo systémové sans-serif písmo.
-- Hlavné nadpisy sú veľké, ľahšie až stredne tučné, často verzálkami a s tesným
-  riadkovaním. Nemajú pôsobiť príliš ťažko.
-- Bežné texty a popisy sú menšie, jednoduché a dobre čitateľné. Na tmavom
-  pozadí používať svetlý text; menej dôležité údaje môžu byť tlmenou sivou.
-- Zachovať výraznú hierarchiu: veľký nadpis sekcie, stredne veľký názov karty
-  a drobný pomocný text.
+- Používať moderné bezpätkové písmo: Inter, Manrope alebo systémové sans-serif.
+- Zachovať veľké, vzdušné nadpisy s tesným riadkovaním a ľahšou až strednou
+  hrúbkou.
+- Hlavný text a nadpisy používať v grafitovej farbe. Sekundárny text má byť
+  dostatočne tmavý na pohodlné čítanie na svetlom pozadí.
+- Žltú nepoužívať ako farbu textu na svetlých plochách; zvýraznenie riešiť
+  žltým podčiarknutím, bodkou alebo dekoratívnym prvkom.
 
-## Tlačidlá a ovládacie prvky
+## Tlačidlá a odkazy
 
-- Tlačidlá majú svetlé alebo žlté plné pozadie, tmavý text a stredne zaoblené
-  rohy (približne 8–12 px).
-- Žlté tlačidlo je určené pre najdôležitejšiu akciu. Sekundárne akcie používajú
-  krémovú plochu s tmavým textom.
-- Ikonové tlačidlá, najmä tlačidlo „+“ a šípka, sú samostatné svetlé štvorcové
-  plochy so zaoblenými rohmi.
-- Tlačidlá majú pohodlnú výšku a odsadenie. Vyhnúť sa gradientom a výrazným
-  tieňom; stav pri prejdení kurzorom môže jemne stmaviť alebo zosvetliť plochu.
+- Primárne tlačidlá majú výrazné žlté pozadie a grafitový text.
+- Sekundárne odkazy používajú grafitový text a jemné žlté zvýraznenie pri
+  interakcii.
+- Všetky šípky pri tlačidlách a odkazoch majú jednotný rozmer a štýl.
+- Ovládacie prvky majú pohodlnú výšku, viditeľný stav pri prejdení kurzorom
+  a jasný indikátor klávesnicového fokusu.
 
-## Karty, sekcie a obrázky
+## Karty, sekcie a ilustrácie
 
-- Tmavé informačné karty sú o odtieň svetlejšie než pozadie a majú jemný obrys
-  alebo nenápadné oddelenie.
-- Svetlé karty sa používajú na zvýraznenie volieb, podmienok a akcií. V rámci
-  jednej sekcie zachovať konzistentné zaoblenie a odsadenie.
-- Formulárové polia majú tmavosivé pozadie, tlmené popisy a jasne viditeľný
-  text; formulár umiestniť do samostatnej tmavej karty.
-- Fotografie kontajnerov a lodí sú veľké a dominantné. Hero môže používať
-  tmavomodrú fotografiu s decentným stmavením, aby nadpis zostal čitateľný.
-- Uprednostniť asymetrické rozloženie: text vedľa fotografie a obsahové karty
-  v prehľadných radoch.
+- Hlavné pozadie ponechať mliečne biele; vybrané sekcie môžu mať svetlú béžovú
+  plochu.
+- Projektové karty majú biele pozadie, jemné okraje a decentné tiene. Ich
+  ilustrácie kombinujú bielu, béžovú, grafitovú a malé žlté akcenty.
+- Hero ilustrácia má byť svetlá a bez tyrkysových či tmavomodrých plôch.
+- Hero pozadie používa široké, mäkké žlté ambientné gradienty: výraznejšie
+  vpravo hore a jemnejšie vľavo dole. Použiť viacero rozptýlených radiálnych
+  vrstiev s rozostrením bez viditeľných kruhov, čiar, pásov alebo lúčov.
+- Dekoratívna karta v hero sekcii je krémová, mierne natočená a má mäkký
+  prirodzený tieň; písmeno zostáva grafitové so žltým detailom.
+- Zachovať vzdušné rozostupy, zaoblenie kariet, jemné animácie a responzívne
+  rozloženie.
+- Pohybové efekty rešpektujú systémové nastavenie obmedzenia animácií.

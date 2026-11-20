@@ -1,0 +1,139 @@
+# Zadanie webu No Limit Logistics
+
+## 1. Cieľ
+
+Návrh spája sledovanie zásielok bez registrácie, klientsku zónu Môj No Limit a online objednanie prepravy. Príjemcom má sprístupniť stav a čas doručenia, e-shopom prehľad objednávok, zásob a vratiek a firmám jednoduché zadanie prepravy. Školský prototyp používa iba testovacie údaje.
+
+### Kto bude web používať
+
+Príjemcovia zásielok, manažéri e-shopov a logistici alebo nákupcovia vo firmách.
+
+### Aký problém rieši
+
+Používatelia potrebujú rýchlo nájsť informácie o zásielke a pri probléme vedieť, ako pokračovať. E-shopy potrebujú prehľad objednávok, zásob a vratiek bez samostatného zisťovania každej položky.
+
+### V čom má byť prínos
+
+Prínosom je spojenie sledovania zásielok, klientskej zóny a objednávania prepravy na jednom webe.
+
+### Prečo web potrebuje firma
+
+Má obmedziť bežné otázky na podporu, uľahčiť spoluprácu s e-shopmi a podporiť online objednávanie a opakované využívanie služieb.
+
+### KPI
+
+- **Lucia:** počet otázok „Kde je môj balík?“ na zákazníckej podpore. Cieľom je znížiť ich počet tým, že príjemca nájde stav a čas doručenia bez registrácie.
+- **Martin:** počet e-shopov, ktoré pravidelne používajú klientsku zónu. Cieľom je podporiť jej pravidelné používanie a znížiť telefonáty a e-maily o objednávkach a zásobách.
+- **Peter:** počet prepráv objednaných online. Cieľom je presunúť objednávanie bežných prepráv do online prostredia a podporiť opakované využívanie služieb.
+
+KPI vychádzajú z potrieb firmy opísaných pri jednotlivých persónach.
+
+## 2. Používatelia
+
+### Lucia – 30 rokov
+
+Segment: príjemkyňa zásielok, pravidelne nakupuje online a sleduje zásielky najmä v mobile.
+
+Problém: pri meškaní nevie, kedy zásielka príde; nechce sa registrovať iba kvôli sledovaniu. Potrebuje zrozumiteľný stav, čas doručenia, úpravu doručenia s potvrdením a kontakt na pobočku. Firma chce menej bežných otázok na podporu a spokojnejších príjemcov.
+
+### Martin – 34 rokov
+
+Segment: manažér menšieho rastúceho e-shopu.
+
+Problém: stráca prehľad o zásobách, expedícii a vratkách. Potrebuje aktuálne zásoby, objednávky na jednom mieste, vyhľadávanie, filtrovanie a označenie problémov. Firma chce pravidelné používanie Môj No Limit, menej telefonátov a e-mailov a dlhodobú spoluprácu.
+
+### Peter – 41 rokov
+
+Segment: logistik alebo nákupca vo výrobnej firme.
+
+Problém: potrebuje poznať rozsah služby a pri meškaní stav, nový čas doručenia a kontakt. Potrebuje prehľad služieb a podmienok, online zadanie zásielky, nakládky a vykládky, potvrdenie a sledovanie prepráv. Pri opakovanom použití chce využiť uložené firemné údaje. Firma chce získať B2B klienta a presunúť bežné objednávky do online prostredia.
+
+## 3. Štruktúra webu
+
+- **Sledovanie zásielky:** sledovanie bez registrácie; stav a čas doručenia; úprava doručenia; problém so zásielkou a kontakt na pobočku.
+- **Môj No Limit:** prihlásenie a registrácia → registračný formulár; Objednávky → prehľad, vyhľadávanie a filtrovanie; Sklad → zásoby; Vratky → prehľad vratiek; Prepravy → stav a meškanie; Účet → firemné a kontaktné údaje.
+- **Služby a preprava:** logistické služby; podmienky prepravy; objednanie prepravy → formulár s údajmi o preprave.
+
+Tri hlavné sekcie vychádzajú z pôvodnej informačnej architektúry. Digitálny prototyp dopĺňa prihlásenie, registráciu, úpravu doručenia a obsahy podsekcií klientskej zóny.
+
+## 4. Obrazovky
+
+### Klikateľný prototyp No Limit Logistics
+
+Logo No Limit a Sledovanie zásielky vedú na hlavnú stránku. Služby a preprava otvárajú služby a formulár. Môj No Limit otvorí prihlásenie; po testovacom prihlásení prehľad objednávok. Aktívna hlavná sekcia aj podsekcia sú podčiarknuté.
+
+### Hlavná stránka a sledovanie zásielky
+
+![Hlavná stránka a sledovanie zásielky](prototyp/uvod.png)
+
+Najdôležitejšie sú číslo zásielky, jej stav, poloha a predpokladaný čas doručenia. Sledovať vyhľadá fiktívnu zásielku bez registrácie; prázdne alebo neplatné číslo vyvolá upozornenie. V preprave znamená presun medzi skladmi, V doručovaní rozvoz kuriérom k príjemcovi.
+
+Upraviť doručenie otvorí v rovnakom bloku adresu a dostupné dátumy. Uložiť zmeny aktualizuje testovacie údaje a zobrazí potvrdenie; Zrušiť úpravu zahodí. Zmena je dostupná pri Prijatá a V preprave, zablokovaná pri V doručovaní a Doručená. Ide o pravidlo školského prototypu, nie overené podmienky firmy.
+
+### Môj No Limit a prehľad objednávok
+
+![Môj No Limit – Prehľad objednávok](prototyp/objednavky.png)
+
+Pre Martina sú najdôležitejšie zoznam objednávok, vyhľadávanie podľa čísla, filter podľa stavu a označenie problémov. Objednávky zobrazujú testovacie záznamy TEST-OBJ-001 až TEST-OBJ-003; dokončené záznamy sa nájdu filtrom Doručená. Objednať prepravu vedie na existujúci formulár v Služby a preprava. Odhlásiť sa vráti používateľa na prihlásenie.
+
+### Ďalšie podsekcie klientskej zóny
+
+- **Sklad:** kód položky, názov a množstvo na sklade. Tri testovacie položky, iba prezeranie.
+- **Vratky:** číslo vratky, číslo objednávky a stav Prijatá, Spracováva sa alebo Vybavená.
+- **Prepravy:** číslo, stav, predpokladané doručenie a meškanie. Jedna testovacia preprava má označené meškanie jeden pracovný deň.
+- **Účet:** názov firmy, kontaktný e-mail a Login prihláseného testovacieho účtu. Heslo sa nezobrazuje; údaje sa tu neupravujú.
+
+### Služby a preprava a objednanie prepravy
+
+![Služby a preprava – Objednanie prepravy](prototyp/sluzby-preprava.png)
+
+Tri položky služieb sú Zmluvná logistika, Distribúcia a E-commerce logistika. Formulár pre Petra obsahuje šesť povinných polí: Typ zásielky, Miesto nakládky, Dátum a čas nakládky, Miesto vykládky, Dátum a čas vykládky a Počet kusov.
+
+Odoslať overí vyplnenie, kladný celý počet kusov a poradie termínov. Vykládka nemôže byť pred nakládkou. Po úspešnom odoslaní sa zobrazí testovacie potvrdenie; firme sa nič neodosiela. Výpočet ceny, váha a tarifné pravidlá nie sú súčasťou tejto verzie.
+
+### Prihlásenie a registrácia
+
+![Môj No Limit – Prihlásenie](prototyp/prihlasenie.png)
+
+![Môj No Limit – Registrácia](prototyp/registracia.png)
+
+Klientska zóna je určená zástupcom firiem a e-shopov. Prihlásenie vyžaduje Login a Heslo. Prihlásiť sa otvorí objednávky; Registrovať sa otvorí registračný formulár. Demonštračný login je demo.logistika a heslo Demo123!; ide o verejné fiktívne údaje pre skúšanie prototypu.
+
+Registrácia obsahuje Názov firmy, Kontaktný e-mail, Login, Heslo a Potvrdenie hesla. Registrovať sa overí povinné polia, formát e-mailu, zhodu hesiel a už použitý testovací login. Po potvrdení vedie Prejsť na prihlásenie späť na vstup. Nové testovacie údaje fungujú do obnovenia stránky. Skutočný účet ani obnova hesla nie sú pripojené.
+
+Po prihlásení Účet ukáže názov firmy, kontaktný e-mail a login daného účtu. Bežný príjemca môže naďalej sledovať zásielku bez registrácie.
+
+### Spätná väzba a zmeny po testovaní
+
+Papierový návrh som testovala s prvým účastníkom. Klikateľný prototyp som následne testovala s iným človekom. Pri papierovej verzii zaznel návrh doplniť termín priamo k nakládke a vykládke. Druhý účastník pripomienkoval presnosť stavov, údaje vo formulári a význam skladu.
+
+- **Stavy:** zachovala som rozdiel medzi presunom medzi skladmi a doručovaním kuriérom. Doplnila som vysvetlenie a testový údaj o trase alebo konkrétnom sklade.
+- **Formulár:** miesto a dátum s časom sú teraz oddelené. Pridala som typ zásielky a počet kusov; výsledkom je šesť povinných polí.
+- **Sklad:** návrh nahradiť zásoby históriou objednávok som neprijala. Martin potrebuje vidieť dostupné množstvo tovaru. Sklad preto zostáva samostatný a dokončené objednávky sa zobrazujú v Objednávky.
+- **Cena:** automatický výpočet som odložila. Pred jeho prípravou treba určiť tarify a pravidlá výpočtu. Nepridávala som ani nové druhy dopravy a hmotnostné limity.
+
+### Kontrola a rozsah prototypu
+
+Technicky boli overené navigácia a návrat cez logo, sledovanie a chybové stavy, úprava doručenia so zrušením a potvrdením, obmedzenie podľa stavu, testovací vstup a registrácia, vyhľadávanie a filter objednávok, otvorenie všetkých podsekcií, povinné polia formy, počet kusov a poradie termínov. Úspešné testovacie odoslanie zobrazí potvrdenie. Technická kontrola nenahrádza test s používateľom.
+
+Samostatný detail objednávky, konkrétne podmienky prepravy, kontakt na vybranú pobočku, skutočné účty a napojenie na systémy firmy zostávajú mimo implementovaného rozsahu. Údaje a kontakty v prototype sú testovacie. Zmeny po obnovení stránky nepretrvávajú.
+
+## 5. Vizuálny štýl
+
+Prototyp používa čiernu, žltú a bielu farbu, bezpätkové písmo a svetlú mapu sveta v pozadí. Aktívna navigácia je podčiarknutá a hlavné tlačidlá sú žlté. Doplnkový text je v pomalej svetložltej lište s možnosťou pozastavenia.
+
+## Príloha – Papierový prototyp
+
+Pôvodné tri ručné obrazovky vychádzajú z informačnej architektúry. Obdĺžniky predstavujú polia a tlačidlá, vlnovky zatiaľ neurčený text a poznámky označujú účel prvkov. Fotografie zachovávam ako dokumentáciu návrhu pred následnými digitálnymi úpravami.
+
+### Hlavná stránka a sledovanie zásielky
+
+Zachované zostali logo, hlavné menu, zadanie čísla, stav zásielky a úprava doručenia. Digitálna verzia dopĺňa texty, testovacie údaje a nadväzujúci stav úpravy s potvrdením.
+
+### Môj No Limit a prehľad objednávok
+
+Zachované sú hlavné menu, podsekcie, vyhľadávanie, filter, zoznam objednávok a tlačidlo Objednať prepravu nad zoznamom. Nadväzujúce podsekcie a vstup do účtu sú dopracované v digitálnej verzii.
+
+### Služby a objednanie prepravy
+
+Fotografia ešte obsahuje samostatný Termín. Aktuálna digitálna verzia má šesť polí s oddeleným miestom a dátumom s časom, typom zásielky a počtom kusov. Táto fotografia dokumentuje skoršiu verziu.
