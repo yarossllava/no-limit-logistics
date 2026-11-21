@@ -1,61 +1,50 @@
-# Vizuálny štýl portfólia
+# Vizuálny štýl No Limit Logistics - VARIANT 3
 
 ## Celkový dojem
 
-Svetlý, čistý a moderný vizuál s dostatkom voľného priestoru. Mliečne biele
-pozadie dopĺňajú vybrané béžové plochy, výrazná žltá pre hlavné akcenty a
-jemná šalviová zelená len na drobné dekoratívne detaily. Nadpisy a texty
-zostávajú grafitové, aby boli dobre čitateľné.
+Biely, svetlý a čitateľný informačný dizajn s neutrálnym pozadím, bielymi
+kartami, jemným tieňom a jednotným žltým akcentom. Nadpisy a texty používajú
+grafitovú farbu. Dizajn zachováva vzdušné rozostupy a mierne zaoblené rohy
+približne 12–16 px.
 
 ## Farebná paleta
 
 | Použitie | Farba |
 | --- | --- |
-| Hlavné pozadie stránky | `#FAF9F6` |
-| Pozadie vybraných sekcií | `#F0EDE6` |
-| Hlavná akcentová farba a CTA | `#FFC43D` |
-| Jemné dekoratívne detaily | `#A8B49A` |
-| Nadpisy a hlavný text | `#343434` |
-| Pozadie kariet | `#FFFFFF` |
-| Sekundárny text | `#6B6A66` |
+| Hlavné pozadie stránky | `#F7F7F4` |
+| Hlavička a karty | `#FFFFFF` |
+| Hlavná akcentová farba a CTA | `#FFD21C` |
+| Svetlé žlté zvýraznenie | `#FFF7C9` |
+| Nadpisy a hlavný text | `#2F3033` |
+| Sekundárny text | `#686A70` |
 
-Udržiavať približné rozloženie 80 % svetlých neutrálnych plôch, 15 % žltých
-akcentov a najviac 5 % šalviových detailov. Žltá má zostať sýta a výrazná;
-nepoužívať pastelové odtiene. Zelenú vyhradiť pre malé značky, obrysy a
-dekoratívne prvky, nie pre veľké plochy. Nepoužívať tyrkysovú ani tmavé
-dominantné pozadia.
+Ľahké čiary, svetlé neutrálne plochy a žlté akcenty tvoria väčšinu vzhľadu.
+Nepoužívať zelené ani iné doplnkové akcentové farby.
 
 ## Písmo a typografia
 
-- Používať moderné bezpätkové písmo: Inter, Manrope alebo systémové sans-serif.
-- Zachovať veľké, vzdušné nadpisy s tesným riadkovaním a ľahšou až strednou
-  hrúbkou.
-- Hlavný text a nadpisy používať v grafitovej farbe. Sekundárny text má byť
-  dostatočne tmavý na pohodlné čítanie na svetlom pozadí.
-- Žltú nepoužívať ako farbu textu na svetlých plochách; zvýraznenie riešiť
-  žltým podčiarknutím, bodkou alebo dekoratívnym prvkom.
+- Používať Montserrat pre názov firmy aj rozhranie.
+- Bežný text mať približne 18 px a riadkovanie 1.55.
+- Navigáciu a texty vstupov mať približne 17–18 px.
+- Hlavný nadpis mať približne 40–48 px na počítači a 28–34 px na mobile.
+- Hlavný text a nadpisy používať v grafitovej farbe.
+- Sekundárny text mať dostatočný kontrast.
 
 ## Tlačidlá a odkazy
 
-- Primárne tlačidlá majú výrazné žlté pozadie a grafitový text.
+- Primárne tlačidlá majú žlté pozadie a grafitový text.
 - Sekundárne odkazy používajú grafitový text a jemné žlté zvýraznenie pri
   interakcii.
-- Všetky šípky pri tlačidlách a odkazoch majú jednotný rozmer a štýl.
 - Ovládacie prvky majú pohodlnú výšku, viditeľný stav pri prejdení kurzorom
   a jasný indikátor klávesnicového fokusu.
 
 ## Karty, sekcie a ilustrácie
 
-- Hlavné pozadie ponechať mliečne biele; vybrané sekcie môžu mať svetlú béžovú
-  plochu.
-- Projektové karty majú biele pozadie, jemné okraje a decentné tiene. Ich
-  ilustrácie kombinujú bielu, béžovú, grafitovú a malé žlté akcenty.
-- Hero ilustrácia má byť svetlá a bez tyrkysových či tmavomodrých plôch.
-- Hero pozadie používa široké, mäkké žlté ambientné gradienty: výraznejšie
-  vpravo hore a jemnejšie vľavo dole. Použiť viacero rozptýlených radiálnych
-  vrstiev s rozostrením bez viditeľných kruhov, čiar, pásov alebo lúčov.
-- Dekoratívna karta v hero sekcii je krémová, mierne natočená a má mäkký
-  prirodzený tieň; písmeno zostáva grafitové so žltým detailom.
-- Zachovať vzdušné rozostupy, zaoblenie kariet, jemné animácie a responzívne
+- Všetky funkčné karty majú biele pozadie, jemné okraje a decentné tiene.
+- Služby používajú rovnaký základný vzhľad bez vyzdvihnutej služby.
+- Stavové štítky používajú text a prípadne zrozumiteľnú ikonu, nie iba farbu.
+- Výsledok sledovania sa umiestni vedľa formulára na širokom rozlíšení a pod
+  formulár na mobile.
+- Zachovať vzdušné rozostupy, zaoblené rohy, jemné animácie a responzívne
   rozloženie.
 - Pohybové efekty rešpektujú systémové nastavenie obmedzenia animácií.

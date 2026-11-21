@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="sk">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Služby a preprava | No Limit Logistics</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css"><script src="script.js" defer></script>
+</head>
+<body data-page="services">
+  <a class="skip-link" href="#main">Preskočiť na obsah</a>
+  <header class="site-header"><div class="header-inner">
+    <a class="brand" href="index.html" aria-label="No Limit Logistics - domov">
+      <svg class="brand-symbol" viewBox="0 0 48 48" aria-hidden="true"><path d="M4 14h9M2 21h11M5 28h8"/><path d="M14 15l14-7 14 7v18l-14 7-14-7zM14 15l14 7 14-7M28 22v18M14 24l14 7 14-7"/></svg>
+      <span class="brand-name"><strong>No Limit</strong><span>Logistics</span></span>
+    </a>
+    <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="primary-navigation"><span class="menu-toggle-label">Menu</span><span class="menu-icon" aria-hidden="true"><i></i><i></i><i></i></span></button>
+    <nav class="primary-nav" id="primary-navigation" aria-label="Hlavná navigácia"><a href="index.html">Sledovanie zásielky</a><a class="is-active" href="sluzby.html" aria-current="page">Služby a preprava</a><a href="moje-no-limit.html">Môj No Limit</a></nav>
+  </div></header>
+  <div class="prototype-note"><p>Školský testovací prototyp · údaje a odoslania nie sú spojené so skutočnými systémami.</p></div>
+  <main id="main"><section class="content-section"><div class="page-width">
+    <div class="section-heading reveal"><div><p class="eyebrow">Pre firmy a logistiku</p><h1>Služby a preprava</h1></div><p>Vyberte logistické riešenie a odošlite testovú objednávku prepravy.</p></div>
+    <div class="service-grid">
+      <article class="service-card reveal"><span>01</span><h2>Zmluvná logistika</h2><p>Dlhodobejšie logistické riešenia a pravidelné toky zásielok.</p></article>
+      <article class="service-card reveal"><span>02</span><h2>Distribúcia</h2><p>Organizácia presunu zásielok medzi skladmi a k príjemcom.</p></article>
+      <article class="service-card reveal"><span>03</span><h2>E-commerce logistika</h2><p>Podpora objednávok, skladových pohybov a expedície e-shopov.</p></article>
+    </div>
+    <div class="shipment-layout">
+      <div class="shipment-intro reveal"><p class="eyebrow">Objednanie prepravy</p><h2>Zadajte testovú zásielku</h2><p>Formulár slúži iba na testovanie. Cena ani váha sa nepočítajú.</p></div>
+      <form class="shipment-form reveal" id="shipment-form" novalidate>
+        <label for="shipment-type">Typ zásielky<select id="shipment-type" name="type" required><option value="">Vyberte typ</option><option>Paleta</option><option>Krabica</option><option>Kontajner</option></select></label>
+        <label for="loading-place">Miesto nakládky<input id="loading-place" name="loading-place" type="text" required></label>
+        <label for="loading-time">Dátum a čas nakládky<input id="loading-time" name="loading-time" type="datetime-local" required></label>
+        <label for="delivery-place">Miesto vykládky<input id="delivery-place" name="delivery-place" type="text" required></label>
+        <label for="delivery-time">Dátum a čas vykládky<input id="delivery-time" name="delivery-time" type="datetime-local" required></label>
+        <label for="pieces">Počet kusov<input id="pieces" name="pieces" type="number" min="1" step="1" required></label>
+        <div class="form-actions"><button class="button button-primary" type="submit">Odoslať</button></div>
+        <p class="form-message" id="shipment-message" role="status"></p>
+      </form>
+    </div>
+  </div></section></main>
+  <footer class="site-footer"><div class="page-width footer-inner"><a class="footer-brand" href="index.html">No Limit Logistics</a><p>Školský prototyp · iba testovacie údaje</p><a class="back-to-top" href="#main">Naspäť hore ↑</a></div></footer>
+</body>
+</html>

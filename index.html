@@ -3,94 +3,98 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#111111">
-  <meta name="description" content="No Limit Logistics - sledovanie zásielok, klientska zóna a objednanie prepravy.">
-  <title>No Limit Logistics</title>
+  <meta name="theme-color" content="#ffffff">
+  <meta name="description" content="Sledovanie zásielky No Limit Logistics.">
+  <title>Sledovanie zásielky | No Limit Logistics</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
   <script src="script.js" defer></script>
 </head>
-<body>
+<body data-page="tracking">
   <a class="skip-link" href="#main">Preskočiť na obsah</a>
-
   <header class="site-header">
     <div class="header-inner">
-      <a class="brand" href="#sledovanie" aria-label="No Limit Logistics - úvod">
-        <span class="brand-mark" aria-hidden="true"><span>NL</span></span>
-        <span>NO LIMIT <b>LOGISTICS</b></span>
+      <a class="brand" href="index.html" aria-label="No Limit Logistics - domov">
+        <svg class="brand-symbol" viewBox="0 0 48 48" aria-hidden="true">
+          <path d="M4 14h9M2 21h11M5 28h8"/>
+          <path d="M14 15l14-7 14 7v18l-14 7-14-7zM14 15l14 7 14-7M28 22v18M14 24l14 7 14-7"/>
+        </svg>
+        <span class="brand-name"><strong>No Limit</strong><span>Logistics</span></span>
       </a>
-
       <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="primary-navigation">
         <span class="menu-toggle-label">Menu</span>
-        <span class="menu-icon" aria-hidden="true"><i></i><i></i></span>
+        <span class="menu-icon" aria-hidden="true"><i></i><i></i><i></i></span>
       </button>
-
       <nav class="primary-nav" id="primary-navigation" aria-label="Hlavná navigácia">
-        <a class="nav-link is-active" href="#sledovanie">Sledovanie zásielky</a>
-        <a class="nav-link" href="#klientska-zona">Môj No Limit</a>
-        <a class="nav-link" href="#sluzby">Služby a preprava</a>
+        <a class="is-active" href="index.html" aria-current="page">Sledovanie zásielky</a>
+        <a href="sluzby.html">Služby a preprava</a>
+        <a href="moje-no-limit.html">Môj No Limit</a>
       </nav>
     </div>
   </header>
 
-  <aside class="ticker" aria-label="Dôležité informácie">
-    <div class="ticker-track">
-      <p>TESTOVACÍ PROTOTYP · ÚDAJE A ODOSLANIA NIE SÚ SPOJENÉ SO SKUTOČNÝMI SYSTÉMAMI · TESTOVACÍ PROTOTYP · ÚDAJE A ODOSLANIA NIE SÚ SPOJENÉ SO SKUTOČNÝMI SYSTÉMAMI ·</p>
-      <p aria-hidden="true">TESTOVACÍ PROTOTYP · ÚDAJE A ODOSLANIA NIE SÚ SPOJENÉ SO SKUTOČNÝMI SYSTÉMAMI · TESTOVACÍ PROTOTYP · ÚDAJE A ODOSLANIA NIE SÚ SPOJENÉ SO SKUTOČNÝMI SYSTÉMAMI ·</p>
-    </div>
-    <button class="ticker-toggle" type="button" aria-pressed="false" aria-label="Pozastaviť informačnú lištu">Ⅱ</button>
-  </aside>
+  <div class="prototype-note">
+    <p>Školský testovací prototyp · údaje a odoslania nie sú spojené so skutočnými systémami.</p>
+  </div>
 
   <main id="main">
-    <section class="tracking-hero section" id="sledovanie" aria-labelledby="tracking-title">
-      <div class="section-inner tracking-layout">
-        <div class="tracking-copy reveal">
-          <p class="eyebrow">Rýchly prehľad zásielky</p>
-          <h1 id="tracking-title">Kde je<br><span>vás balík?</span></h1>
-          <p>Stačí zadať číslo zásielky. Registrácia nie je potrebná.</p>
-
-          <form class="tracking-form" id="tracking-form" novalidate>
+    <section class="tracking-section" aria-labelledby="tracking-title">
+      <div class="page-width tracking-heading reveal">
+        <h1 id="tracking-title"><span>Sledovanie zásielky</span></h1>
+        <p class="lead">Zistite stav a predpokladaný čas doručenia bez registrácie.</p>
+      </div>
+      <div class="page-width tracking-layout">
+        <div class="tracking-intro reveal">
+          <form class="tracking-form tracking-form-card" id="tracking-form" novalidate>
             <label for="tracking-number">Číslo zásielky</label>
             <div class="tracking-controls">
-              <input id="tracking-number" name="tracking-number" type="text" placeholder="Napr. TEST-001" autocomplete="off">
-              <button class="button button-primary" type="submit">Sledovať <span aria-hidden="true">→</span></button>
+              <input id="tracking-number" name="tracking-number" type="text" value="TEST-ZAS-001" autocomplete="off">
+              <button class="button button-primary" type="submit">Sledovať</button>
             </div>
             <p class="form-message" id="tracking-message" role="status"></p>
           </form>
         </div>
 
         <article class="tracking-card reveal" id="tracking-result" aria-live="polite">
-          <div class="tracking-card-head">
+          <div class="tracking-card-heading">
             <div>
-              <p class="card-label">Aktuálny stav</p>
-              <h2 id="tracking-status">Pripravené na sledovanie</h2>
+              <p class="card-label">Informácie o zásielke</p>
+              <div class="status-delivered" id="tracking-status-wrap">
+                <span class="check-circle" aria-hidden="true">✓</span>
+                <h2 id="tracking-status">Doručená</h2>
+              </div>
             </div>
-            <span class="status-dot" aria-hidden="true"></span>
           </div>
           <dl class="tracking-details">
-            <div><dt>Poloha</dt><dd id="tracking-location">Zadajte testovacie číslo</dd></div>
-            <div><dt>Predpokladané doručenie</dt><dd id="tracking-time">—</dd></div>
+            <div><dt>Poloha</dt><dd id="tracking-location">Žilina</dd></div>
+            <div><dt>Doručené</dt><dd id="tracking-time">20. 11. 2026</dd></div>
           </dl>
-          <div class="route" aria-label="Postup zásielky">
-            <span class="route-step is-current">Prijatá</span>
-            <span class="route-step">V preprave</span>
-            <span class="route-step">V doručovaní</span>
-            <span class="route-step">Doručená</span>
-          </div>
           <button class="text-button" id="open-delivery-edit" type="button" hidden>Upraviť doručenie <span aria-hidden="true">→</span></button>
         </article>
       </div>
 
-      <div class="section-inner delivery-editor reveal" id="delivery-editor" hidden>
-        <div class="editor-heading">
-          <p class="eyebrow">Úprava doručenia</p>
-          <h2>Nové doručovacie údaje</h2>
+      <div class="page-width tracking-route-card reveal" aria-label="Postup zásielky">
+        <div class="tracking-route">
+          <span class="route-step is-current">Prijatá</span>
+          <span class="route-step is-current">V preprave</span>
+          <span class="route-step is-current">V doručovaní</span>
+          <span class="route-step is-current">Doručená</span>
         </div>
-        <form id="delivery-form" class="form-grid">
-          <label>Nová adresa
-            <input name="address" type="text" value="Testovacia 12, Bratislava" required>
+      </div>
+
+      <div class="page-width delivery-editor reveal" id="delivery-editor" hidden>
+        <div class="delivery-heading">
+          <div><p class="eyebrow">Úprava doručenia</p><h2>Nový termín a adresa</h2></div>
+          <p>Dostupné len pri stave Prijatá alebo V preprave.</p>
+        </div>
+        <form class="form-grid" id="delivery-form">
+          <label for="delivery-address">Nová adresa
+            <input id="delivery-address" name="address" type="text" value="Testovacia 12, Bratislava" required>
           </label>
-          <label>Dostupný termín
-            <select name="date" required>
+          <label for="delivery-date">Dostupný termín
+            <select id="delivery-date" name="date" required>
               <option value="2026-11-23">23. novembra 2026</option>
               <option value="2026-11-24">24. novembra 2026</option>
               <option value="2026-11-25">25. novembra 2026</option>
@@ -104,169 +108,13 @@
         </form>
       </div>
     </section>
-
-    <section class="account-section section" id="klientska-zona" aria-labelledby="account-title">
-      <div class="section-inner">
-        <div class="section-heading reveal">
-          <div>
-            <p class="eyebrow">Pre e-shopy a firmy</p>
-            <h2 id="account-title">Môj No Limit</h2>
-          </div>
-          <p>Jedno miesto pre objednávky, zásoby, vratky, prepravy a účet.</p>
-        </div>
-
-        <div class="account-shell">
-          <form class="auth-panel reveal" id="login-form">
-            <h3>Prihlásenie</h3>
-            <label>Login
-              <input name="login" type="text" value="" autocomplete="username" required>
-            </label>
-            <label>Heslo
-              <input name="password" type="password" autocomplete="current-password" required>
-            </label>
-            <button class="button button-primary" type="submit">Prihlásiť sa</button>
-            <button class="text-button" id="show-register" type="button">Registrovať sa</button>
-            <p class="form-message" id="login-message" role="status"></p>
-            <p class="demo-note">Demo: <strong>demo.logistika</strong> / <strong>Demo123!</strong></p>
-          </form>
-
-          <form class="auth-panel reveal" id="register-form" hidden>
-            <h3>Registrácia</h3>
-            <div class="form-grid two-columns">
-              <label>Názov firmy<input name="company" type="text" required></label>
-              <label>Kontaktný e-mail<input name="email" type="email" required></label>
-              <label>Login<input name="login" type="text" required></label>
-              <label>Heslo<input name="password" type="password" minlength="6" required></label>
-              <label>Potvrdenie hesla<input name="confirm" type="password" minlength="6" required></label>
-            </div>
-            <div class="form-actions">
-              <button class="button button-primary" type="submit">Registrovať sa</button>
-              <button class="text-button" id="back-to-login" type="button">Späť na prihlásenie</button>
-            </div>
-            <p class="form-message" id="register-message" role="status"></p>
-          </form>
-
-          <div class="client-dashboard reveal" id="client-dashboard" hidden>
-            <aside class="client-nav" aria-label="Podsekcie Môj No Limit">
-              <button type="button" class="client-tab is-active" data-tab="orders">Objednávky</button>
-              <button type="button" class="client-tab" data-tab="stock">Sklad</button>
-              <button type="button" class="client-tab" data-tab="returns">Vratky</button>
-              <button type="button" class="client-tab" data-tab="shipments">Prepravy</button>
-              <button type="button" class="client-tab" data-tab="account">Účet</button>
-              <button type="button" class="client-tab logout-tab" id="logout">Odhlásiť sa</button>
-            </aside>
-
-            <div class="client-content">
-              <article class="client-tab-panel is-active" id="tab-orders">
-                <div class="panel-heading">
-                  <div><p class="card-label">Prehľad</p><h3>Objednávky</h3></div>
-                  <a class="button button-primary" href="#sluzby">Objednať prepravu</a>
-                </div>
-                <div class="order-tools">
-                  <label>Vyhľadať<input id="order-search" type="search" placeholder="Číslo objednávky"></label>
-                  <label>Stav
-                    <select id="order-filter">
-                      <option value="all">Všetky</option>
-                      <option value="Prijatá">Prijatá</option>
-                      <option value="V preprave">V preprave</option>
-                      <option value="Doručená">Doručená</option>
-                    </select>
-                  </label>
-                </div>
-                <div class="table-wrap">
-                  <table>
-                    <thead><tr><th>Číslo</th><th>Dátum</th><th>Stav</th><th>Poznámka</th></tr></thead>
-                    <tbody id="orders-body">
-                      <tr data-status="Prijatá"><td>TEST-OBJ-001</td><td>20. 11. 2026</td><td><span class="badge">Prijatá</span></td><td>Bez problému</td></tr>
-                      <tr data-status="V preprave"><td>TEST-OBJ-002</td><td>19. 11. 2026</td><td><span class="badge badge-yellow">V preprave</span></td><td>Označiť problém</td></tr>
-                      <tr data-status="Doručená"><td>TEST-OBJ-003</td><td>18. 11. 2026</td><td><span class="badge badge-dark">Doručená</span></td><td>Bez problému</td></tr>
-                    </tbody>
-                  </table>
-                </div>
-              </article>
-
-              <article class="client-tab-panel" id="tab-stock">
-                <p class="card-label">Dostupné množstvo</p><h3>Sklad</h3>
-                <div class="mini-grid">
-                  <article><span>Kód</span><strong>TEST-SKL-001</strong><p>Ochranný obal <b>120 ks</b></p></article>
-                  <article><span>Kód</span><strong>TEST-SKL-002</strong><p> Kartónová krabica <b>85 ks</b></p></article>
-                  <article><span>Kód</span><strong>TEST-SKL-003</strong><p>Papierová páska <b>43 ks</b></p></article>
-                </div>
-              </article>
-
-              <article class="client-tab-panel" id="tab-returns">
-                <p class="card-label">Prehľad vratiek</p><h3>Vratky</h3>
-                <div class="table-wrap"><table><thead><tr><th>Číslo vratky</th><th>Objednávka</th><th>Stav</th></tr></thead><tbody>
-                  <tr><td>TEST-VRA-001</td><td>TEST-OBJ-001</td><td><span class="badge">Prijatá</span></td></tr>
-                  <tr><td>TEST-VRA-002</td><td>TEST-OBJ-002</td><td><span class="badge badge-yellow">Spracováva sa</span></td></tr>
-                  <tr><td>TEST-VRA-003</td><td>TEST-OBJ-003</td><td><span class="badge badge-dark">Vybavená</span></td></tr>
-                </tbody></table></div>
-              </article>
-
-              <article class="client-tab-panel" id="tab-shipments">
-                <p class="card-label">Aktívna preprava</p><h3>Prepravy</h3>
-                <div class="shipment-alert">
-                  <div><span>TEST-PRE-001</span><strong>Mešká jeden pracovný deň</strong></div>
-                  <div><span>Predpokladané doručenie</span><strong>25. 11. 2026</strong></div>
-                  <span class="badge badge-yellow">V preprave</span>
-                </div>
-              </article>
-
-              <article class="client-tab-panel" id="tab-account">
-                <p class="card-label">Prihlásený testovací účet</p><h3>Účet</h3>
-                <dl class="account-details">
-                  <div><dt>Názov firmy</dt><dd id="account-company">Test Logistika s.r.o.</dd></div>
-                  <div><dt>Kontaktný e-mail</dt><dd id="account-email">demo@example.test</dd></div>
-                  <div><dt>Login</dt><dd id="account-login">demo.logistika</dd></div>
-                </dl>
-              </article>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <section class="services-section section" id="sluzby" aria-labelledby="services-title">
-      <div class="section-inner">
-        <div class="section-heading reveal">
-          <div><p class="eyebrow">Pre firmy a logistiku</p><h2 id="services-title">Služby a preprava</h2></div>
-          <p>Vyberte logistické riešenie a odošlite testovú objednávku prepravy.</p>
-        </div>
-
-        <div class="service-grid">
-          <article class="service-card reveal"><span>01</span><h3>Zmluvná logistika</h3><p>Dlhodobejšie logistické riešenia a pravidelné toky zásielok.</p></article>
-          <article class="service-card reveal"><span>02</span><h3>Distribúcia</h3><p>Organizácia presunu zásielok medzi skladmi a k príjemcom.</p></article>
-          <article class="service-card reveal"><span>03</span><h3>E-commerce logistika</h3><p>Podpora objednávok, skladových pohybov a expedície e-shopov.</p></article>
-        </div>
-
-        <div class="shipment-layout">
-          <div class="shipment-intro reveal">
-            <p class="eyebrow">Objednanie prepravy</p>
-            <h3>Zadajte testovú zásielku</h3>
-            <p>Formulár slúži len na testovanie. Cena ani váha sa nepočítajú.</p>
-          </div>
-          <form class="shipment-form reveal" id="shipment-form" novalidate>
-            <label>Typ zásielky
-              <select name="type" required><option value="">Vyberte typ</option><option>Paleta</option><option>Krabica</option><option>Kontajner</option></select>
-            </label>
-            <label>Miesto nakládky<input name="loading-place" type="text" required></label>
-            <label>Dátum a čas nakládky<input name="loading-time" type="datetime-local" required></label>
-            <label>Miesto vykládky<input name="delivery-place" type="text" required></label>
-            <label>Dátum a čas vykládky<input name="delivery-time" type="datetime-local" required></label>
-            <label>Počet kusov<input name="pieces" type="number" min="1" step="1" required></label>
-            <button class="button button-primary" type="submit">Odoslať</button>
-            <p class="form-message" id="shipment-message" role="status"></p>
-          </form>
-        </div>
-      </div>
-    </section>
   </main>
 
   <footer class="site-footer">
-    <div class="section-inner footer-inner">
-      <a class="brand brand-footer" href="#sledovanie"><span class="brand-mark" aria-hidden="true"><span>NL</span></span><span>NO LIMIT <b>LOGISTICS</b></span></a>
+    <div class="page-width footer-inner">
+      <a class="footer-brand" href="index.html">No Limit Logistics</a>
       <p>Školský prototyp · iba testovacie údaje</p>
-      <a class="back-to-top" href="#sledovanie">Späť hore ↑</a>
+      <a class="back-to-top" href="#main">Naspäť hore <span aria-hidden="true">↑</span></a>
     </div>
   </footer>
 </body>

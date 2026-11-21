@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="sk">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Prihlásenie | Môj No Limit</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css"><script src="script.js" defer></script>
+  <script src="auth.js" data-entry="true"></script>
+</head>
+<body data-page="login">
+  <a class="skip-link" href="#main">Preskočiť na obsah</a>
+  <header class="site-header"><div class="header-inner">
+    <a class="brand" href="index.html" aria-label="No Limit Logistics - domov"><svg class="brand-symbol" viewBox="0 0 48 48" aria-hidden="true"><path d="M4 14h9M2 21h11M5 28h8"/><path d="M14 15l14-7 14 7v18l-14 7-14-7zM14 15l14 7 14-7M28 22v18M14 24l14 7 14-7"/></svg><span class="brand-name"><strong>No Limit</strong><span>Logistics</span></span></a>
+    <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="primary-navigation"><span class="menu-toggle-label">Menu</span><span class="menu-icon" aria-hidden="true"><i></i><i></i><i></i></span></button>
+    <nav class="primary-nav" id="primary-navigation" aria-label="Hlavná navigácia"><a href="index.html">Sledovanie zásielky</a><a href="sluzby.html">Služby a preprava</a><a class="is-active" href="moje-no-limit.html" aria-current="page">Môj No Limit</a></nav>
+  </div></header>
+  <div class="prototype-note"><p>Školský testovací prototyp · údaje a odoslania nie sú spojené so skutočnými systémami.</p></div>
+  <main id="main"><section class="content-section"><div class="page-width">
+    <form class="auth-card reveal" id="login-form">
+      <p class="eyebrow">Testovací vstup</p><h1>Prihlásenie do Môj No Limit</h1>
+      <label for="login-login">Login<input id="login-login" name="login" type="text" autocomplete="username" required></label>
+      <label for="login-password">Heslo<input id="login-password" name="password" type="password" autocomplete="current-password" required></label>
+      <button class="button button-primary" type="submit">Prihlásiť sa</button>
+      <a class="text-button" href="registracia.html">Registrovať sa</a>
+      <p class="form-message" id="login-message" role="status"></p>
+      <p class="demo-note">Demo: <strong>demo.logistika</strong> · <strong>Demo123!</strong></p>
+    </form>
+  </div></section></main>
+  <footer class="site-footer"><div class="page-width footer-inner"><a class="footer-brand" href="index.html">No Limit Logistics</a><p>Školský prototyp · iba testovacie údaje</p><a class="back-to-top" href="#main">Naspäť hore ↑</a></div></footer>
+</body>
+</html>
