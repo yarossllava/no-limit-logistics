@@ -5,6 +5,7 @@ const menuLabel = document.querySelector(".menu-toggle-label");
 function closeMenu(returnFocus = false) {
   if (!menuButton) return;
   menuButton.setAttribute("aria-expanded", "false");
+  menuButton.setAttribute("aria-label", "Otvoriť navigačné menu");
   navigation.classList.remove("is-open");
   if (menuLabel) menuLabel.textContent = "Menu";
   if (returnFocus) menuButton.focus();
@@ -15,6 +16,7 @@ if (menuButton && navigation) {
     const open = menuButton.getAttribute("aria-expanded") === "true";
     menuButton.setAttribute("aria-expanded", String(!open));
     navigation.classList.toggle("is-open", !open);
+    menuButton.setAttribute("aria-label", open ? "Otvoriť navigačné menu" : "Zavrieť navigačné menu");
     if (menuLabel) menuLabel.textContent = open ? "Menu" : "Zavrieť";
   });
   navigation.addEventListener("click", (event) => {
