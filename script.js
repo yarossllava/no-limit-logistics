@@ -27,12 +27,28 @@ if (menuButton && navigation) {
   });
 }
 
+document.querySelectorAll(".password-toggle").forEach((button) => {
+  button.addEventListener("click", () => {
+    const input = button.parentElement.querySelector("input");
+    const showing = input.type === "text";
+    input.type = showing ? "password" : "text";
+    button.setAttribute("aria-pressed", String(!showing));
+    const label = button.getAttribute("aria-label") || "";
+    if (label.includes("potvrdenie")) {
+      button.setAttribute("aria-label", showing ? "Zobraziť potvrdenie hesla" : "Skryť potvrdenie hesla");
+    } else {
+      button.setAttribute("aria-label", showing ? "Zobraziť heslo" : "Skryť heslo");
+    }
+    button.textContent = showing ? "Zobraziť" : "Skryť";
+  });
+});
+
 const trackingData = {
-  "TEST-ZAS-001": { status: "Doručená", location: "Žilina", time: "20. 11. 2026", editable: false },
-  "TEST-001": { status: "Prijatá", location: "Testovací sklad Bratislava", time: "23. 11. 2026 o 14:30", editable: true },
-  "TEST-002": { status: "V preprave", location: "Presun medzi skladmi Bratislava", time: "24. 11. 2026 o 12:00", editable: true },
-  "TEST-003": { status: "V doručovaní", location: "Rozvoz kuriérom – Žilina", time: "20. 11. 2026 o 16:45", editable: false },
-  "TEST-004": { status: "Doručená", location: "Testovacia adresa – Košice", time: "19. 11. 2026 o 10:20", editable: false }
+  "TEST-ZAS-001": { status: "Doručená", location: "Žilina", time: "20. 11. 2026", address: "Testovacia adresa – Košice", editable: false },
+  "TEST-001": { status: "Prijatá", location: "Testovací sklad Bratislava", time: "23. 11. 2026 o 14:30", address: "Testovacia 12, Bratislava", editable: true },
+  "TEST-002": { status: "V preprave", location: "Presun medzi skladmi Bratislava", time: "24. 11. 2026 o 12:00", address: "Testovacia 12, Bratislava", editable: true },
+  "TEST-003": { status: "V doručovaní", location: "Rozvoz kuriérom – Žilina", time: "20. 11. 2026 o 16:45", address: "Testovacia adresa – Žilina", editable: false },
+  "TEST-004": { status: "Doručená", location: "Testovacia adresa – Košice", time: "19. 11. 2026 o 10:20", address: "Testovacia adresa – Košice", editable: false }
 };
 
 const trackingForm = document.querySelector("#tracking-form");
@@ -40,6 +56,35 @@ if (trackingForm) {
   const message = document.querySelector("#tracking-message");
   const editor = document.querySelector("#delivery-editor");
   const editButton = document.querySelector("#open-delivery-edit");
+  const deliveryAddress = document.querySelector("#delivery-address");
+  const deliveryDate = document.querySelector("#delivery-date");
+  const deliveryMessage = document.querySelector("#delivery-message");
+  const trackingAddress = document.querySelector("#tracking-address");
+  let activeTrackingNumber = "";
+  const savedDeliveries = {};
+
+  function dateLabel(value) {
+    return {
+      "2026-11-23": "23. novembra 2026",
+      "2026-11-24": "24. novembra 2026",
+      "2026-11-25": "25. novembra 2026"
+    }[value] || value;
+  }
+
+  function restoreSavedDelivery() {
+    const result = trackingData[activeTrackingNumber];
+    const saved = savedDeliveries[activeTrackingNumber] || {
+      address: result ? result.address : "Testovacia 12, Bratislava",
+      date: "2026-11-23"
+    };
+    deliveryAddress.value = saved.address;
+    deliveryDate.value = saved.date;
+  }
+
+  function clearDeliverySuccess() {
+    deliveryMessage.textContent = "";
+    deliveryMessage.classList.remove("is-success");
+  }
 
   trackingForm.addEventListener("submit", (event) => {
     event.preventDefault();
@@ -56,19 +101,28 @@ if (trackingForm) {
       document.querySelector("#tracking-status").textContent = "Zásielka sa nenašla";
       document.querySelector("#tracking-location").textContent = "—";
       document.querySelector("#tracking-time").textContent = "—";
+      trackingAddress.textContent = "—";
       editButton.hidden = true;
       editor.hidden = true;
       return;
     }
+    activeTrackingNumber = number;
     document.querySelector("#tracking-status").textContent = result.status;
     document.querySelector("#tracking-location").textContent = result.location;
     document.querySelector("#tracking-time").textContent = result.time;
+    const saved = savedDeliveries[number];
+    trackingAddress.textContent = saved ? saved.address : result.address;
     document.querySelector("#tracking-time").previousElementSibling.textContent =
       result.status === "Doručená" ? "Doručené" : "Predpokladané doručenie";
+    if (saved && result.status !== "Doručená") {
+      document.querySelector("#tracking-time").textContent = `${dateLabel(saved.date)} o 14:30`;
+    }
     message.textContent = `Testovacia zásielka ${number} bola nájdená.`;
     message.classList.add("is-success");
     editButton.hidden = !result.editable;
     editor.hidden = true;
+    clearDeliverySuccess();
+    restoreSavedDelivery();
     const index = ["Prijatá", "V preprave", "V doručovaní", "Doručená"].indexOf(result.status);
     document.querySelectorAll(".route-step").forEach((step, stepIndex) => {
       step.classList.toggle("is-current", stepIndex <= index);
@@ -78,29 +132,50 @@ if (trackingForm) {
   });
 
   editButton.addEventListener("click", () => {
+    restoreSavedDelivery();
+    clearDeliverySuccess();
     editor.hidden = false;
-    editor.scrollIntoView({ behavior: "smooth", block: "center" });
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    editor.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "center" });
   });
   document.querySelector("#cancel-delivery").addEventListener("click", () => {
+    restoreSavedDelivery();
     editor.hidden = true;
-    document.querySelector("#delivery-message").textContent = "";
+    clearDeliverySuccess();
   });
+  document.querySelector("#delivery-form").addEventListener("input", clearDeliverySuccess);
+  document.querySelector("#delivery-form").addEventListener("change", clearDeliverySuccess);
   document.querySelector("#delivery-form").addEventListener("submit", (event) => {
     event.preventDefault();
-    const deliveryMessage = document.querySelector("#delivery-message");
-    deliveryMessage.textContent = "Zmeny doručenia boli uložené do testovacích údajov.";
+    savedDeliveries[activeTrackingNumber] = {
+      address: deliveryAddress.value.trim(),
+      date: deliveryDate.value
+    };
+    trackingAddress.textContent = savedDeliveries[activeTrackingNumber].address;
+    const result = trackingData[activeTrackingNumber];
+    if (result && result.status !== "Doručená") {
+      document.querySelector("#tracking-time").textContent =
+        `${dateLabel(deliveryDate.value)} o 14:30`;
+    }
+    deliveryMessage.textContent = "";
     deliveryMessage.classList.add("is-success");
+    window.setTimeout(() => {
+      deliveryMessage.textContent = "Zmeny doručenia boli uložené do testovacích údajov.";
+    }, 20);
   });
 }
-
-const registeredPasswords = new Map();
 
 function getAccounts() {
   const demo = [{ login: "demo.logistika", password: "Demo123!", company: "Test Logistika s.r.o.", email: "demo@example.test" }];
   const saved = sessionStorage.getItem("nl-accounts");
-  const registered = saved
-    ? JSON.parse(saved).map((account) => ({ ...account, password: registeredPasswords.get(account.login) }))
-    : [];
+  let registered = [];
+  if (saved) {
+    try {
+      registered = JSON.parse(saved);
+    } catch (_error) {
+      registered = [];
+    }
+  }
   return demo.concat(registered);
 }
 
@@ -151,10 +226,16 @@ if (registerForm) {
       return;
     }
     const saved = sessionStorage.getItem("nl-accounts");
-    const accounts = saved ? JSON.parse(saved) : [];
-    accounts.push({ login, company: data.get("company").trim(), email });
+    let accounts = [];
+    if (saved) {
+      try {
+        accounts = JSON.parse(saved);
+      } catch (_error) {
+        accounts = [];
+      }
+    }
+    accounts.push({ login, company: data.get("company").trim(), email, password });
     sessionStorage.setItem("nl-accounts", JSON.stringify(accounts));
-    registeredPasswords.set(login, password);
     message.textContent = "Účet bol vytvorený. Prejdite na prihlásenie.";
     message.classList.add("is-success");
   });

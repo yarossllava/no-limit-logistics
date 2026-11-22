@@ -23,8 +23,8 @@
         <label>Názov firmy<input name="company" type="text" required></label>
         <label>Kontaktný e-mail<input name="email" type="email" required></label>
         <label>Login<input name="login" type="text" required></label>
-        <label>Heslo<input name="password" type="password" minlength="6" required></label>
-        <label>Potvrdenie hesla<input name="confirm" type="password" minlength="6" required></label>
+        <label>Heslo<span class="password-control"><input name="password" type="password" minlength="6" required><button class="password-toggle" type="button" aria-label="Zobraziť heslo" aria-pressed="false">Zobraziť</button></span></label>
+        <label>Potvrdenie hesla<span class="password-control"><input name="confirm" type="password" minlength="6" required><button class="password-toggle" type="button" aria-label="Zobraziť potvrdenie hesla" aria-pressed="false">Zobraziť</button></span></label>
       </div>
       <div class="form-actions"><button class="button button-primary" type="submit">Registrovať sa</button><a class="text-button" href="moje-no-limit.html">Späť na prihlásenie</a></div>
       <p class="form-message" id="register-message" role="status"></p>
