@@ -31,7 +31,7 @@
           <span class="transport-disclosure-icon" aria-hidden="true"></span>
         </summary>
         <div class="transport-disclosure-content">
-          <iframe class="calculator-frame" title="Kalkulačka prepravy" src="kalkulacka.html#calculator-form" loading="lazy"></iframe>
+          <iframe class="calculator-frame" title="Kalkulačka prepravy" src="kalkulacka.html" loading="lazy"></iframe>
         </div>
       </details>
       <details class="transport-disclosure transport-disclosure-order" id="objednanie-prepravy">
@@ -69,19 +69,19 @@
           <p data-order-summary="assessment" hidden></p>
         </section>
         <div class="shipment-completion-heading"><h3>Doplnenie objednávky</h3><p>Pri priamom objednávaní vyplňte všetky povinné údaje; údaje z kalkulačky sa predvyplnia.</p></div>
-        <label for="shipment-type">Typ zásielky<select id="shipment-type" name="type" required><option value="">Vyberte typ</option><option>Paleta</option><option>Krabica</option><option>Prepravka / box</option><option>Debna</option><option>Big bag</option><option>Sud / kanister</option><option>Bez obalu / voľný náklad</option><option>Iné</option><option>Kontajner</option></select></label>
+        <label class="shipment-type-field" for="shipment-type">Typ zásielky<select id="shipment-type" name="type" required><option value="">Vyberte typ</option><option>Paleta</option><option>Krabica</option><option>Prepravka / box</option><option>Debna</option><option>Big bag</option><option>Sud / kanister</option><option>Bez obalu / voľný náklad</option><option>Kontajner</option><option>Iné</option></select></label>
         <label for="loading-place">Miesto alebo adresa nakládky<input id="loading-place" name="loading-place" type="text" data-location-autocomplete="address" autocomplete="off" placeholder="Ulica a číslo, PSČ, mesto" required></label>
         <label for="loading-time">Dátum a čas nakládky<input id="loading-time" name="loading-time" type="datetime-local" required></label>
         <label for="delivery-place">Miesto alebo adresa vykládky<input id="delivery-place" name="delivery-place" type="text" data-location-autocomplete="address" autocomplete="off" placeholder="Ulica a číslo, PSČ, mesto" required></label>
         <label for="delivery-time">Dátum a čas vykládky<input id="delivery-time" name="delivery-time" type="datetime-local" required></label>
-        <label class="shipment-prefilled-field" for="pieces">Počet kusov<input id="pieces" name="pieces" type="number" min="1" step="1" required></label>
-        <label for="shipment-weight">Celková hmotnosť (kg)<input id="shipment-weight" name="weight" type="number" min="0.01" step="any" inputmode="decimal" required></label>
-        <label for="shipment-length">Dĺžka jedného kusa (cm)<input id="shipment-length" name="length" type="number" min="0.01" step="any" inputmode="decimal" required></label>
-        <label for="shipment-width">Šírka jedného kusa (cm)<input id="shipment-width" name="width" type="number" min="0.01" step="any" inputmode="decimal" required></label>
-        <label for="shipment-height">Výška jedného kusa (cm)<input id="shipment-height" name="height" type="number" min="0.01" step="any" inputmode="decimal" required></label>
+        <label class="shipment-prefilled-field" for="pieces">Počet kusov<input id="pieces" name="pieces" type="number" min="1" step="1" placeholder="2" required></label>
+        <label for="shipment-weight">Celková hmotnosť (kg)<input id="shipment-weight" name="weight" type="number" min="0.01" step="any" inputmode="decimal" placeholder="250" required></label>
+        <label for="shipment-length">Dĺžka jedného kusa (cm)<input id="shipment-length" name="length" type="number" min="0.01" step="any" inputmode="decimal" placeholder="120" required></label>
+        <label for="shipment-width">Šírka jedného kusa (cm)<input id="shipment-width" name="width" type="number" min="0.01" step="any" inputmode="decimal" placeholder="80" required></label>
+        <label for="shipment-height">Výška jedného kusa (cm)<input id="shipment-height" name="height" type="number" min="0.01" step="any" inputmode="decimal" placeholder="100" required></label>
         <label for="shipment-transport">Typ prepravy<select id="shipment-transport" name="transport" required><option value="">Vyberte typ</option><option value="ltl">Zberná preprava (LTL)</option><option value="ftl">Celovozová preprava (FTL)</option><option value="unsure">Neviem, poraďte mi</option></select></label>
-        <label for="company-name">Názov firmy<input id="company-name" name="company" type="text" autocomplete="organization" maxlength="200"></label>
-        <label for="contact-email">Kontaktný e-mail<input id="contact-email" name="email" type="email" autocomplete="email" required></label>
+        <label for="company-name">Názov firmy<input id="company-name" name="company" type="text" autocomplete="organization" maxlength="200" placeholder="ABC, s. r. o."></label>
+        <label for="contact-email">Kontaktný e-mail<input id="contact-email" name="email" type="email" autocomplete="email" placeholder="meno@gmail.com" required></label>
         <p class="form-message company-prefill-message" id="company-prefill-message" role="status" hidden></p>
         <input type="hidden" name="calculator_origin" id="calculator-order-origin">
         <input type="hidden" name="calculator_destination" id="calculator-order-destination">

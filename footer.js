@@ -382,3 +382,731 @@ if (sharedFooter) {
 
   scheduleRender();
 }
+
+const assistantCategories = [
+  {
+    title: "Doručenie zásielky",
+    questions: [
+      { id: "parcel-location", title: "Kde je moja zásielka?" },
+      { id: "parcel-eta", title: "Kedy bude doručená?" },
+      { id: "delivery-change", title: "Ako zmením adresu, termín alebo spôsob doručenia?" },
+      { id: "delivery-blocked", title: "Prečo nemôžem zmeniť doručenie?" },
+      { id: "parcel-issue", title: "Čo robiť, ak zásielka mešká alebo sa nenašla?" },
+      { id: "personal-pickup", title: "Ako si vyzdvihnem zásielku osobne?" }
+    ]
+  },
+  {
+    title: "Cena a objednanie prepravy",
+    questions: [
+      { id: "price-estimate", title: "Ako zistím cenu prepravy?" },
+      { id: "book-transport", title: "Ako objednám prepravu?" },
+      { id: "destinations", title: "Do ktorých krajín zabezpečujete prepravu?" },
+      { id: "ltl-ftl", title: "Aký je rozdiel medzi LTL a FTL?" }
+    ]
+  },
+  {
+    title: "Môj No Limit",
+    questions: [
+      { id: "zone-for-whom", title: "Pre koho je zákaznícka zóna určená?" },
+      { id: "sign-in", title: "Ako sa prihlásim?" },
+      { id: "orders", title: "Kde nájdem svoje objednávky?" },
+      { id: "stock", title: "Ako skontrolujem svoje skladové zásoby?" },
+      { id: "minimum-stock", title: "Čo znamená minimálny limit zásob?" },
+      { id: "returns", title: "Kde nájdem vrátený tovar?" }
+    ]
+  },
+  {
+    title: "Kontakt a pomoc",
+    questions: [
+      { id: "warehouse-map", title: "Kde sa nachádzajú vaše sklady?" },
+      { id: "support", title: "Ako kontaktujem zákaznícku podporu?" }
+    ]
+  }
+];
+
+const assistantAnswers = {
+  "parcel-location": {
+    paragraphs: [
+      "1. V sekcii „Sledovanie zásielky“ zadajte číslo do poľa „Číslo zásielky“. 2. Stlačte „Sledovať“. Na ukážku osobného odberu použite TEST-ODBER-001.",
+      "Ak sa záznam nezobrazí, porovnajte číslo s potvrdením od odosielateľa. Prototyp zobrazuje len pripravené testovacie záznamy, nie živú polohu; pri reálnej zásielke kontaktujte dopravcu a uveďte číslo zásielky."
+    ],
+    actions: [{ label: "Otvoriť sledovanie zásielky", href: "index.html#tracking-form" }],
+    followUps: ["parcel-eta", "parcel-issue"]
+  },
+  "parcel-eta": {
+    paragraphs: [
+      "1. V sekcii „Sledovanie zásielky“ zadajte „Číslo zásielky“ a stlačte „Sledovať“. 2. Vo výsledku skontrolujte „Predpokladané doručenie“ alebo „Aktualizovaný termín doručenia“. Pri osobnom odbere si pozrite čas pripravenia.",
+      "Termín sa zobrazí iba vtedy, ak ho obsahuje záznam. Prototyp neaktualizuje údaje od dopravcu; pri chýbajúcom alebo neaktuálnom termíne kontaktujte uvedenú pobočku."
+    ],
+    actions: [{ label: "Skontrolovať zásielku", href: "index.html#tracking-form" }],
+    followUps: ["parcel-location", "parcel-issue"]
+  },
+  "delivery-change": {
+    paragraphs: [
+      "1. V „Sledovanie zásielky“ zadajte číslo a stlačte „Sledovať“. 2. Pri stave „Prijatá“ alebo „V preprave“ stlačte „Upraviť doručenie“. 3. Upravte dostupné údaje a stlačte „Uložiť zmeny“.",
+      "Ak tlačidlo chýba, stav zásielky úpravu nepovoľuje. Potvrdenie v prototype uloží zmenu iba v tomto prehliadači; pri reálnej zásielke si zmenu potvrďte s dopravcom alebo pobočkou."
+    ],
+    actions: [{ label: "Otvoriť sledovanie zásielky", href: "index.html#tracking-form" }],
+    followUps: ["delivery-blocked", "parcel-issue"]
+  },
+  "delivery-blocked": {
+    paragraphs: [
+      "1. V „Sledovanie zásielky“ zadajte číslo a stlačte „Sledovať“. 2. Skontrolujte stav. Tlačidlo „Upraviť doručenie“ je v prototype dostupné iba pri stavoch „Prijatá“ a „V preprave“.",
+      "Pri stavoch „V doručovaní“ a „Doručená“ zmena nie je dostupná. Ide o pravidlo prototypu; pri reálnej zásielke kontaktujte pobočku z detailu alebo podporu a uveďte číslo zásielky."
+    ],
+    actions: [{ label: "Pozrieť stav zásielky", href: "index.html#tracking-form" }],
+    followUps: ["delivery-change", "support"]
+  },
+  "parcel-issue": {
+    paragraphs: [
+      "1. Vyhľadajte zásielku cez „Číslo zásielky“ a „Sledovať“. 2. Pri meškaní skontrolujte posledný stav a aktualizovaný termín. Ak sa nenašla, porovnajte číslo s potvrdením od odosielateľa.",
+      "Prototyp nie je napojený na živý systém. Ak problém trvá, kontaktujte odosielateľa alebo pobočku pri zásielke; podpore uveďte číslo zásielky a stručný opis problému."
+    ],
+    actions: [
+      { label: "Otvoriť sledovanie zásielky", href: "index.html#tracking-form" },
+      { label: "Napísať na podporu", href: "mailto:nolimit.logistics.project@gmail.com" }
+    ],
+    followUps: ["parcel-location", "parcel-eta", "support"]
+  },
+  "personal-pickup": {
+    paragraphs: [
+      "1. V „Sledovanie zásielky“ zadajte TEST-ODBER-001 a stlačte „Sledovať“. 2. V detaile skontrolujte „Výdajný sklad“, „Adresa“, „Otváracie hodiny“ a „Pokyny na prevzatie“. 3. Mapu otvoríte tlačidlom „Otvoriť mapu výdajného skladu“.",
+      "Tlačidlo „Simulovať prevzatie zásielky“ zmení iba demo stav na „Prevzatá zákazníkom“. Ak sa údaje nezobrazia, overte číslo zásielky; prototyp nepotvrdzuje skutočný výdaj."
+    ],
+    actions: [
+      { label: "Otvoriť demo zásielku", href: "index.html#tracking-form" },
+      { label: "Zobraziť mapu skladu Žilina", type: "map", location: "zilina" }
+    ],
+    followUps: ["parcel-location", "warehouse-map"]
+  },
+  "price-estimate": {
+    paragraphs: [
+      "1. Otvorte „Kalkulačka prepravy“. 2. Vyplňte „Mesto nakládky“, „Mesto vykládky“ a parametre zásielky; pre vzdialenosť vyberte adresy z návrhov. 3. Stlačte „Vypočítať prepravu“.",
+      "Výsledok je orientačný, podľa ilustračných sadzieb, bez DPH a príplatkov. Pri nebezpečnom alebo neznámom náklade výpočet nestačí; vyžiadajte si individuálne nacenenie."
+    ],
+    actions: [{ label: "Otvoriť kalkulačku", href: "kalkulacka.html#calculator-form" }],
+    followUps: ["book-transport", "ltl-ftl"]
+  },
+  "book-transport": {
+    paragraphs: [
+      "1. Na „Služby a preprava“ otvorte „Objednať prepravu“. 2. Vyplňte „Typ zásielky“, adresy a časy nakládky/vykládky, počet kusov, hmotnosť, rozmery, „Typ prepravy“ a „Kontaktný e-mail“. 3. Stlačte „Odoslať“; názov firmy je voliteľný.",
+      "Počet kusov musí byť kladné celé číslo a vykládka nesmie predchádzať nakládke. Pokračovanie z kalkulačky predvyplní parametre zásielky. Ak formulár hlási chybu, skontrolujte povinné polia a časy; odoslanie je dopyt, nie potvrdená preprava."
+    ],
+    actions: [{ label: "Otvoriť objednávkový formulár", href: "sluzby.html#objednanie-prepravy" }],
+    followUps: ["price-estimate", "destinations", "ltl-ftl"]
+  },
+  destinations: {
+    paragraphs: [
+      "1. Pred vyplnením objednávky si overte, či je vaša trasa obsluhovaná. 2. Pri otázke podpore uveďte presné miesto nakládky aj vykládky.",
+      "Web neobsahuje úplný potvrdený zoznam krajín. Návrh adresy v európskom vyhľadávaní neznamená dostupnú prepravnú službu; pred odoslaním dopytu si trasu potvrďte."
+    ],
+    actions: [
+      { label: "Otvoriť objednávkový formulár", href: "sluzby.html#objednanie-prepravy" },
+      { label: "Kontaktovať podporu", href: "mailto:nolimit.logistics.project@gmail.com" }
+    ],
+    followUps: ["book-transport", "price-estimate"]
+  },
+  "ltl-ftl": {
+    paragraphs: [
+      "1. V poli „Typ prepravy“ vyberte „Zberná preprava (LTL)“, ak sa náklad delí o vozidlo s ďalšími zásielkami. 2. Vyberte „Celovozová preprava (FTL)“, ak má vozidlo slúžiť jednej preprave.",
+      "Výber je iba preferencia, nie potvrdenie dostupnosti ani rezervácia. Ak si nie ste istí, zvoľte „Neviem, poraďte mi“ a odošlite dopyt."
+    ],
+    actions: [{ label: "Vybrať preferenciu v objednávke", href: "sluzby.html#objednanie-prepravy" }],
+    followUps: ["price-estimate", "book-transport"]
+  },
+  "zone-for-whom": {
+    paragraphs: [
+      "1. Zástupcovia firiem a e-shopov otvoria „Môj No Limit“ a stlačia „Prihlásiť sa“. 2. Po prihlásení môžu použiť sekcie „Objednávky“, „Sklad“, „Vratky“ a „Účet“.",
+      "Zóna je určená klientom využívajúcim prepravné, skladovacie alebo distribučné služby. Príjemca zásielky účet nepotrebuje — stav overí v „Sledovanie zásielky“. Zobrazené firemné údaje sú testovacie."
+    ],
+    actions: [{ label: "Otvoriť Môj No Limit", href: "moje-no-limit.html" }],
+    followUps: ["sign-in", "orders", "stock"]
+  },
+  "sign-in": {
+    paragraphs: [
+      "1. Otvorte „Môj No Limit“. 2. Vyplňte polia „Login“ a „Heslo“. 3. Stlačte „Prihlásiť sa“. Demo prístup: login demo.logistika, heslo Demo123!. Nový účet vytvoríte cez „Registrovať sa“ a potom sa sem vráťte — registrácia neprihlási automaticky.",
+      "Testovací účet platí iba v aktuálnej karte a po obnovení stránky sa vymaže. Ak prihlásenie zlyhá, skontrolujte presný login a heslo; po prechode na inú stránku webu zostaňte v tej istej karte."
+    ],
+    actions: [{ label: "Otvoriť prihlásenie", href: "moje-no-limit.html" }],
+    followUps: ["zone-for-whom", "orders", "stock"]
+  },
+  orders: {
+    paragraphs: [
+      "1. Prihláste sa v „Môj No Limit“. 2. Otvorte „Objednávky“. 3. Vyhľadajte číslo alebo zvoľte filter stavu; tlačidlom „Označený problém“ rozbalíte príčinu a odporúčaný postup.",
+      "Zoznam obsahuje pripravené testovacie objednávky, nie živé objednávky e-shopu. Ak sa zobrazí prihlásenie, prihláste sa cez „Môj No Limit“ a otvorte „Objednávky“ znova."
+    ],
+    actions: [{ label: "Otvoriť objednávky", href: "objednavky.html" }],
+    followUps: ["sign-in", "stock", "returns"]
+  },
+  stock: {
+    paragraphs: [
+      "1. Prihláste sa do „Môj No Limit“. 2. Otvorte „Sklad“ — nadpis stránky je „Moje skladové zásoby“. 3. Vyhľadajte názov alebo kód, prípadne vo filtri „Filtrovať zásoby“ zvoľte „Nízke zásoby“.",
+      "Zásoby sa zobrazujú iba pri účte s aktívnou skladovacou službou. Demo účet demo.logistika ju má aktivovanú; ak sklad nevidíte, overte účet alebo sa prihláste znova. Množstvá sú ukážkové."
+    ],
+    actions: [{ label: "Otvoriť skladové zásoby", href: "sklad.html" }],
+    followUps: ["minimum-stock", "sign-in", "orders"]
+  },
+  "minimum-stock": {
+    paragraphs: [
+      "1. V sekcii „Sklad“ skontrolujte pri položke „Minimálny limit“. 2. Ak zásoba klesne pod túto hranicu, položka sa označí ako nízka a nájdete ju cez „Filtrovať zásoby“ → „Nízke zásoby“.",
+      "Limit je upozornenie, nie automatické doobjednanie ani doplnenie tovaru. Ak položku nevidíte, skontrolujte filter a aktívnu skladovaciu službu; zásoby v prototype sú ukážkové."
+    ],
+    actions: [{ label: "Otvoriť skladové zásoby", href: "sklad.html" }],
+    followUps: ["stock", "orders"]
+  },
+  returns: {
+    paragraphs: [
+      "1. Prihláste sa do „Môj No Limit“. 2. V klientskej navigácii otvorte „Vratky“. 3. Skontrolujte číslo vratky, súvisiacu objednávku a stav spracovania.",
+      "„Vratky“ je prehľad, nie formulár na založenie vratky. Ak záznam chýba, overte objednávku v sekcii „Objednávky“ a kontaktujte podporu. Údaje nie sú prepojené so živým skladom ani dopravcom."
+    ],
+    actions: [{ label: "Otvoriť vratky", href: "vratky.html" }],
+    followUps: ["orders", "sign-in", "support"]
+  },
+  "warehouse-map": {
+    paragraphs: [
+      "1. V pätičke stlačte kartu „Kde nás nájdete?“. 2. V modálnom okne vyberte značku lokality. Adresy: sídlo — Senecká cesta 2/A, Ivanka pri Dunaji; Sklad Žilina — SNP 170, Strečno; Sklad Banská Bystrica — Zvolenská cesta 23; Logistické centrum Košice — Andreja Kvasa 1678/3.",
+      "Ak mapa nie je otvorená, povoľte jej okno tlačidlom v pätičke; pri osobnom odbere použite „Otvoriť mapu výdajného skladu“ v detaile zásielky. Adresy a značky sa zobrazia po výbere lokality."
+    ],
+    actions: [{ label: "Otvoriť interaktívnu mapu", type: "map" }],
+    followUps: ["support", "personal-pickup"]
+  },
+  support: {
+    paragraphs: [
+      "1. V pätičke použite „Zavolať na uvedené číslo“ alebo „Napísať e-mail“. 2. Pri zásielke či objednávke uveďte číslo a stručný opis problému. Zverejnené hodiny sú utorok – piatok 11:00–19:00 a sobota 09:00–15:00; nedeľa a pondelok sú zatvorené.",
+      "Telefón, e-mail aj otváracie hodiny sú údaje prototypu, nie napojená zákaznícka podpora. Ak potrebujete pomoc so zásielkou, priložte jej číslo; s prepravou uveďte trasu nakládky a vykládky."
+    ],
+    actions: [
+      { label: "Zavolať na uvedené číslo", href: "tel:+421111000111" },
+      { label: "Napísať e-mail", href: "mailto:nolimit.logistics.project@gmail.com" }
+    ],
+    followUps: ["parcel-issue", "warehouse-map", "book-transport"]
+  }
+};
+
+document.body.insertAdjacentHTML("beforeend", `
+  <button class="assistant-launcher" id="assistant-launcher" type="button" aria-label="Otvoriť No Limit asistenta" aria-haspopup="dialog" aria-controls="assistant-dialog" aria-expanded="false">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H6l-3 2v-6a7.5 7.5 0 1 1 17-3.5Z"/><path d="M8 11h.01M12 11h.01M16 11h.01"/></svg>
+  </button>
+  <dialog class="assistant-dialog" id="assistant-dialog" aria-labelledby="assistant-title">
+    <div class="assistant-shell">
+      <header class="assistant-heading">
+        <div class="assistant-heading-copy"><p>Pomoc online</p><h2 id="assistant-title">No Limit asistent</h2></div>
+        <button class="assistant-close" type="button" aria-label="Zatvoriť asistenta">×</button>
+      </header>
+      <div class="assistant-content" id="assistant-content" role="log" aria-live="polite" aria-relevant="additions text" tabindex="0"></div>
+      <p class="assistant-visually-hidden" id="assistant-live-status" role="status" aria-live="polite" aria-atomic="true"></p>
+      <nav class="assistant-navigation" aria-label="Navigácia asistenta">
+        <button type="button" id="assistant-back">← Späť</button>
+        <button type="button" id="assistant-new">Nová konverzácia</button>
+        <button type="button" id="assistant-home">Hlavné menu</button>
+      </nav>
+    </div>
+  </dialog>
+`);
+
+const assistantLauncher = document.querySelector("#assistant-launcher");
+const assistantDialog = document.querySelector("#assistant-dialog");
+const assistantCloseButton = assistantDialog?.querySelector(".assistant-close");
+const assistantContent = document.querySelector("#assistant-content");
+const assistantLiveStatus = document.querySelector("#assistant-live-status");
+const assistantBackButton = document.querySelector("#assistant-back");
+const assistantNewButton = document.querySelector("#assistant-new");
+const assistantHomeButton = document.querySelector("#assistant-home");
+const assistantStorageKey = "no-limit-assistant-conversation-v1";
+if (performance.getEntriesByType("navigation")[0]?.type === "reload") {
+  sessionStorage.removeItem(assistantStorageKey);
+}
+let assistantTranscript = [];
+let assistantHistory = [{ type: "home" }];
+let assistantStarted = false;
+let assistantTypingRun = null;
+let assistantStatusFrame = 0;
+
+function assistantElement(tag, className, text) {
+  const element = document.createElement(tag);
+  if (className) element.className = className;
+  if (text) element.textContent = text;
+  return element;
+}
+
+function saveAssistantConversation() {
+  sessionStorage.setItem(assistantStorageKey, JSON.stringify({
+    version: 1,
+    transcript: assistantTranscript,
+    history: assistantHistory
+  }));
+}
+
+function isStoredChoice(choice) {
+  if (!choice || typeof choice.title !== "string") return false;
+  if (choice.type === "category") {
+    return Number.isInteger(choice.index) &&
+      assistantCategories[choice.index]?.title === choice.title;
+  }
+  if (choice.type === "question") {
+    const question = assistantCategories.flatMap((category) => category.questions)
+      .find((item) => item.id === choice.id);
+    return question?.title === choice.title;
+  }
+  return false;
+}
+
+function isStoredAction(action) {
+  if (!action || typeof action.label !== "string") return false;
+  if (action.type === "map") return action.location === undefined || typeof action.location === "string";
+  if (typeof action.href !== "string") return false;
+  return /^[a-z0-9-]+\.html(?:#[a-z0-9-]+)?$/i.test(action.href) ||
+    /^(?:mailto:[^\s@]+@[^\s@]+|tel:\+?[0-9]+)$/i.test(action.href);
+}
+
+function isStoredTranscriptEntry(entry) {
+  if (!entry || typeof entry !== "object") return false;
+  if (entry.type === "user") return typeof entry.text === "string";
+  return entry.type === "assistant" &&
+    Array.isArray(entry.paragraphs) &&
+    entry.paragraphs.every((paragraph) => typeof paragraph === "string") &&
+    Array.isArray(entry.actions) &&
+    entry.actions.every(isStoredAction) &&
+    Array.isArray(entry.quickReplies) &&
+    entry.quickReplies.every(isStoredChoice) &&
+    typeof entry.quickReplyLabel === "string";
+}
+
+function readAssistantConversation() {
+  const serialized = sessionStorage.getItem(assistantStorageKey);
+  if (!serialized) return null;
+  let saved;
+  try {
+    saved = JSON.parse(serialized);
+  } catch (error) {
+    if (!(error instanceof SyntaxError)) throw error;
+    sessionStorage.removeItem(assistantStorageKey);
+    return null;
+  }
+  const validHistory = Array.isArray(saved?.history) && saved.history.length > 0 &&
+    saved.history.every((item) =>
+      item?.type === "home" ||
+      (item?.type === "category" && Number.isInteger(item.index) && Boolean(assistantCategories[item.index])) ||
+      (item?.type === "answer" && Boolean(assistantAnswers[item.id]))
+    );
+  const validTranscript = Array.isArray(saved?.transcript) &&
+    saved.transcript.every(isStoredTranscriptEntry);
+  if (saved?.version !== 1 || !validHistory || !validTranscript) {
+    sessionStorage.removeItem(assistantStorageKey);
+    return null;
+  }
+  return saved;
+}
+
+function scrollAssistantToLatest(focusChoice = false) {
+  requestAnimationFrame(() => {
+    if (!assistantContent) return;
+    assistantContent.scrollTop = assistantContent.scrollHeight;
+    if (focusChoice) {
+      assistantContent.querySelector(".assistant-message:last-child [data-assistant-category], .assistant-message:last-child [data-assistant-question]")?.focus({ preventScroll: true });
+    }
+  });
+}
+
+function announceAssistantStatus(text) {
+  if (!assistantLiveStatus) return;
+  if (assistantStatusFrame) window.cancelAnimationFrame(assistantStatusFrame);
+  assistantLiveStatus.textContent = "";
+  assistantStatusFrame = window.requestAnimationFrame(() => {
+    assistantLiveStatus.textContent = text;
+    assistantStatusFrame = 0;
+  });
+}
+
+function clearAssistantStatus() {
+  if (assistantStatusFrame) window.cancelAnimationFrame(assistantStatusFrame);
+  assistantStatusFrame = 0;
+  if (assistantLiveStatus) assistantLiveStatus.textContent = "";
+}
+
+function createAssistantChoices(choices) {
+  const list = assistantElement("div", "assistant-choice-list");
+  choices.forEach((choice) => {
+    const button = assistantElement("button", "assistant-choice", choice.title);
+    button.type = "button";
+    if (choice.type === "category") button.dataset.assistantCategory = String(choice.index);
+    else button.dataset.assistantQuestion = choice.id;
+    list.append(button);
+  });
+  return list;
+}
+
+function addUserMessage(text, { persist = true } = {}) {
+  if (persist) {
+    assistantTranscript.push({ type: "user", text });
+    saveAssistantConversation();
+  }
+  const message = assistantElement("article", "assistant-message assistant-message-user");
+  message.setAttribute("aria-label", "Vaša otázka");
+  const bubble = assistantElement("div", "assistant-bubble");
+  bubble.append(assistantElement("span", "assistant-sender", "Vy"));
+  bubble.append(assistantElement("p", "assistant-message-text", text));
+  message.append(bubble);
+  assistantContent?.append(message);
+  scrollAssistantToLatest();
+}
+
+function appendAssistantOptions(bubble, actions, quickReplies, quickReplyLabel) {
+  if (actions.length) {
+    const actionList = assistantElement("div", "assistant-actions");
+    actions.forEach((action) => {
+      if (action.type === "map") {
+        const button = assistantElement("button", "assistant-action", action.label);
+        button.type = "button";
+        button.dataset.assistantMap = "";
+        if (action.location) button.dataset.location = action.location;
+        actionList.append(button);
+      } else {
+        const link = assistantElement("a", "assistant-action", action.label);
+        link.href = action.href;
+        actionList.append(link);
+      }
+    });
+    bubble.append(actionList);
+  }
+
+  if (quickReplies.length) {
+    if (quickReplyLabel) bubble.append(assistantElement("span", "assistant-reply-label", quickReplyLabel));
+    bubble.append(createAssistantChoices(quickReplies));
+  }
+}
+
+function typeAssistantResponse(bubble, paragraphs, options) {
+  const { actions, quickReplies, quickReplyLabel } = options;
+  const typingIndicator = assistantElement("span", "assistant-typing");
+  typingIndicator.setAttribute("role", "status");
+  typingIndicator.setAttribute("aria-label", "No Limit asistent píše");
+  for (let index = 0; index < 3; index += 1) {
+    const dot = assistantElement("span");
+    dot.setAttribute("aria-hidden", "true");
+    typingIndicator.append(dot);
+  }
+  bubble.append(typingIndicator);
+  bubble.dataset.assistantReveal = "";
+  bubble.setAttribute("role", "button");
+  bubble.setAttribute("tabindex", "0");
+  bubble.setAttribute("aria-label", "Kliknite alebo stlačte Enter, aby ste zobrazili celú odpoveď");
+  announceAssistantStatus("No Limit asistent píše");
+
+  const previousLiveValue = assistantContent?.getAttribute("aria-live") || "polite";
+  assistantContent?.setAttribute("aria-live", "off");
+  assistantContent?.setAttribute("aria-busy", "true");
+  const activeElement = document.activeElement;
+  const outputParagraphs = [];
+  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const characterDelay = reducedMotion ? 0 : 20;
+  let paragraphIndex = 0;
+  let characterIndex = 0;
+  let currentParagraph = null;
+  let timeoutId = null;
+  let finished = false;
+
+  function finish(announce = true) {
+    if (finished) return;
+    finished = true;
+    if (timeoutId !== null) window.clearTimeout(timeoutId);
+    typingIndicator.remove();
+    delete bubble.dataset.assistantReveal;
+    bubble.removeAttribute("role");
+    bubble.removeAttribute("tabindex");
+    bubble.removeAttribute("aria-label");
+    paragraphs.forEach((text, index) => {
+      let output = outputParagraphs[index];
+      if (!output) {
+        output = assistantElement("p", "assistant-message-text");
+        bubble.append(output);
+        outputParagraphs[index] = output;
+      }
+      output.setAttribute("aria-live", "off");
+      output.textContent = text;
+    });
+    appendAssistantOptions(bubble, actions, quickReplies, quickReplyLabel);
+    assistantContent?.setAttribute("aria-busy", "false");
+    assistantContent?.setAttribute("aria-live", previousLiveValue);
+    if (announce) announceAssistantStatus(`No Limit asistent: ${paragraphs.join(" ")}`);
+    else clearAssistantStatus();
+    assistantTypingRun = null;
+    const focusReply = quickReplies.length > 0 &&
+      assistantContent?.contains(activeElement) &&
+      document.activeElement === activeElement;
+    scrollAssistantToLatest(Boolean(focusReply));
+  }
+
+  assistantTypingRun = { finish, bubble };
+
+  function typeNextCharacter() {
+    if (finished) return;
+    while (paragraphIndex < paragraphs.length && paragraphs[paragraphIndex].length === 0) {
+      paragraphIndex += 1;
+    }
+    if (paragraphIndex >= paragraphs.length) {
+      finish();
+      return;
+    }
+
+    if (!currentParagraph) {
+      typingIndicator.remove();
+      currentParagraph = assistantElement("p", "assistant-message-text");
+      currentParagraph.setAttribute("aria-live", "off");
+      bubble.append(currentParagraph);
+      outputParagraphs[paragraphIndex] = currentParagraph;
+    }
+    characterIndex += 1;
+    currentParagraph.textContent = paragraphs[paragraphIndex].slice(0, characterIndex);
+    scrollAssistantToLatest();
+
+    if (characterIndex >= paragraphs[paragraphIndex].length) {
+      paragraphIndex += 1;
+      characterIndex = 0;
+      currentParagraph = null;
+    }
+    if (paragraphIndex >= paragraphs.length) {
+      finish();
+      return;
+    }
+    timeoutId = window.setTimeout(typeNextCharacter, characterDelay);
+  }
+
+  timeoutId = window.setTimeout(typeNextCharacter, reducedMotion ? 80 : 360);
+}
+
+function addAssistantMessage(paragraphs, {
+  actions = [],
+  quickReplies = [],
+  quickReplyLabel = "",
+  typing = false,
+  persist = true
+} = {}) {
+  if (persist) {
+    assistantTranscript.push({
+      type: "assistant",
+      paragraphs: [...paragraphs],
+      actions: actions.map((action) => ({ ...action })),
+      quickReplies: quickReplies.map((choice) => ({ ...choice })),
+      quickReplyLabel
+    });
+    saveAssistantConversation();
+  }
+  const message = assistantElement("article", "assistant-message assistant-message-assistant");
+  message.setAttribute("aria-label", "Správa No Limit asistenta");
+  const bubble = assistantElement("div", "assistant-bubble");
+  bubble.append(assistantElement("span", "assistant-sender", "No Limit asistent"));
+  message.append(bubble);
+  assistantContent?.append(message);
+
+  if (typing) {
+    typeAssistantResponse(bubble, paragraphs, { actions, quickReplies, quickReplyLabel });
+    scrollAssistantToLatest();
+    return;
+  }
+
+  paragraphs.forEach((paragraph) => {
+    bubble.append(assistantElement("p", "assistant-message-text", paragraph));
+  });
+  appendAssistantOptions(bubble, actions, quickReplies, quickReplyLabel);
+  scrollAssistantToLatest(quickReplies.length > 0);
+}
+
+function categoryChoices() {
+  return assistantCategories.map((category, index) => ({
+    type: "category",
+    index,
+    title: category.title
+  }));
+}
+
+function questionChoices(ids) {
+  return ids.map((id) => {
+    const question = assistantCategories.flatMap((category) => category.questions).find((item) => item.id === id);
+    return question ? { type: "question", id, title: question.title } : null;
+  }).filter(Boolean);
+}
+
+function appendHomePrompt() {
+  assistantStarted = true;
+  addAssistantMessage(
+    ["Dobrý deň, som No Limit asistent. Vyberte si tému a pomôžem vám s konkrétnym postupom."],
+    { quickReplies: categoryChoices(), quickReplyLabel: "Témy" }
+  );
+}
+
+function appendCategoryPrompt(index) {
+  const category = assistantCategories[index];
+  if (!category) return;
+  addAssistantMessage(
+    [`Čo vás zaujíma v téme „${category.title}“?`],
+    {
+      quickReplies: category.questions.map((question) => ({
+        type: "question",
+        id: question.id,
+        title: question.title
+      }))
+    }
+  );
+}
+
+function appendQuestionAnswer(id) {
+  const answer = assistantAnswers[id];
+  if (!answer) return;
+  addAssistantMessage(answer.paragraphs, {
+    actions: answer.actions,
+    quickReplies: questionChoices(answer.followUps),
+    quickReplyLabel: "Môžem pomôcť aj s týmto",
+    typing: true
+  });
+}
+
+function finishAssistantTyping(announce = true) {
+  assistantTypingRun?.finish(announce);
+}
+
+function replayAssistantView(view) {
+  if (view.type === "home") {
+    appendHomePrompt();
+  } else if (view.type === "category") {
+    appendCategoryPrompt(view.index);
+  } else {
+    const answer = assistantAnswers[view.id];
+    if (!answer) return;
+    addAssistantMessage(["K tejto téme môžete pokračovať:"], {
+      quickReplies: questionChoices(answer.followUps)
+    });
+  }
+}
+
+function updateAssistantNavigation() {
+  if (assistantBackButton) assistantBackButton.disabled = assistantHistory.length <= 1;
+}
+
+function restoreAssistantConversation() {
+  const saved = readAssistantConversation();
+  if (!saved) return;
+  assistantTranscript = saved.transcript;
+  assistantHistory = saved.history;
+  assistantStarted = assistantTranscript.length > 0;
+  assistantTranscript.forEach((entry) => {
+    if (entry.type === "user") {
+      addUserMessage(entry.text, { persist: false });
+    } else {
+      addAssistantMessage(entry.paragraphs, {
+        actions: entry.actions,
+        quickReplies: entry.quickReplies,
+        quickReplyLabel: entry.quickReplyLabel,
+        persist: false
+      });
+    }
+  });
+  updateAssistantNavigation();
+  scrollAssistantToLatest();
+}
+
+assistantLauncher?.addEventListener("click", () => {
+  if (!assistantDialog || assistantDialog.open) return;
+  if (!assistantStarted) appendHomePrompt();
+  assistantDialog.show();
+  assistantLauncher.setAttribute("aria-expanded", "true");
+  scrollAssistantToLatest(true);
+});
+assistantCloseButton?.addEventListener("click", () => {
+  finishAssistantTyping(false);
+  assistantDialog?.close();
+});
+assistantDialog?.addEventListener("cancel", () => finishAssistantTyping(false));
+assistantBackButton?.addEventListener("click", () => {
+  finishAssistantTyping(false);
+  if (assistantHistory.length <= 1) return;
+  assistantHistory.pop();
+  updateAssistantNavigation();
+  replayAssistantView(assistantHistory[assistantHistory.length - 1]);
+});
+assistantNewButton?.addEventListener("click", () => {
+  finishAssistantTyping(false);
+  sessionStorage.removeItem(assistantStorageKey);
+  assistantTranscript = [];
+  assistantHistory = [{ type: "home" }];
+  assistantStarted = false;
+  assistantContent?.replaceChildren();
+  clearAssistantStatus();
+  updateAssistantNavigation();
+  appendHomePrompt();
+});
+assistantHomeButton?.addEventListener("click", () => {
+  finishAssistantTyping(false);
+  assistantHistory = [{ type: "home" }];
+  updateAssistantNavigation();
+  appendHomePrompt();
+});
+assistantDialog?.addEventListener("close", () => {
+  assistantLauncher?.setAttribute("aria-expanded", "false");
+  assistantLauncher?.focus();
+});
+assistantDialog?.addEventListener("keydown", (event) => {
+  if (event.key !== "Escape") return;
+  event.preventDefault();
+  assistantDialog.close();
+});
+assistantDialog?.addEventListener("cancel", (event) => {
+  event.preventDefault();
+  assistantDialog.close();
+});
+assistantContent?.addEventListener("click", (event) => {
+  if (!(event.target instanceof Element)) return;
+  if (assistantTypingRun?.bubble.contains(event.target)) {
+    finishAssistantTyping();
+    return;
+  }
+  finishAssistantTyping(false);
+  const categoryChoice = event.target.closest("[data-assistant-category]");
+  if (categoryChoice) {
+    const index = Number(categoryChoice.dataset.assistantCategory);
+    if (!Number.isInteger(index) || !assistantCategories[index]) return;
+    assistantHistory.push({ type: "category", index });
+    addUserMessage(assistantCategories[index].title);
+    updateAssistantNavigation();
+    appendCategoryPrompt(index);
+    return;
+  }
+
+  const questionChoice = event.target.closest("[data-assistant-question]");
+  if (questionChoice) {
+    const id = questionChoice.dataset.assistantQuestion;
+    const question = assistantCategories.flatMap((category) => category.questions).find((item) => item.id === id);
+    if (!question || !assistantAnswers[id]) return;
+    assistantHistory.push({ type: "answer", id });
+    addUserMessage(question.title);
+    updateAssistantNavigation();
+    appendQuestionAnswer(id);
+    return;
+  }
+
+  const mapAction = event.target.closest("[data-assistant-map]");
+  if (mapAction) {
+    const locationId = mapAction.dataset.location;
+    assistantDialog?.close();
+    requestAnimationFrame(() => {
+      document.querySelector("#locations-open")?.click();
+      if (locationId) {
+        Array.from(document.querySelectorAll(".map-marker"))
+          .find((marker) => marker.dataset.location === locationId)
+          ?.click();
+      }
+    });
+    return;
+  }
+  if (event.target.closest("a.assistant-action")) assistantDialog?.close();
+});
+
+assistantContent?.addEventListener("keydown", (event) => {
+  if (!(event.target instanceof Element)) return;
+  if (!["Enter", " "].includes(event.key) || !event.target.closest("[data-assistant-reveal]")) return;
+  event.preventDefault();
+  finishAssistantTyping();
+});
+
+restoreAssistantConversation();
+updateAssistantNavigation();

@@ -31,10 +31,16 @@ const orderDisclosure = document.querySelector("#objednanie-prepravy");
 const calculatorDisclosure = document.querySelector("#calculator-disclosure");
 
 function syncTransportDisclosures() {
-  const shouldOpenOrder = window.location.hash === "#objednanie-prepravy" ||
-    new URLSearchParams(window.location.search).get("fromCalculator") === "1";
+  const cameFromCalculator = new URLSearchParams(window.location.search).get("fromCalculator") === "1";
+  const shouldOpenOrder = window.location.hash === "#objednanie-prepravy" || cameFromCalculator;
   if (orderDisclosure && shouldOpenOrder) {
     orderDisclosure.open = true;
+    if (cameFromCalculator) {
+      requestAnimationFrame(() => orderDisclosure.scrollIntoView({
+        block: "start",
+        behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"
+      }));
+    }
   }
   if (window.location.hash === "#calculator-disclosure" && calculatorDisclosure) {
     calculatorDisclosure.open = true;
@@ -477,6 +483,11 @@ function setupLocationAutocomplete(input) {
       renderSuggestions(uniqueResults);
     } catch (error) {
       if (error.name === "AbortError") return;
+      if (companyMatches.length) {
+        renderSuggestions(companyMatches);
+        status.textContent = `${companyMatches.length} lokalít spoločnosti; ostatné návrhy nie sú dostupné.`;
+        return;
+      }
       closeSuggestions();
       status.textContent = "Návrhy sa nepodarilo načítať. Názov môžete doplniť ručne.";
     }
@@ -674,6 +685,28 @@ const trackingData = {
       email: "kosice@example.test"
     },
     editable: false
+  },
+  "TEST-ODBER-001": {
+    status: "Pripravená na osobný odber",
+    currentLocation: "Sklad Žilina – Strečno",
+    deliveryAddress: "SNP 170, Strečno",
+    deliveryMethod: "branch",
+    estimatedDelivery: null,
+    deliveredAt: null,
+    branch: {
+      name: "Sklad Žilina",
+      pickupAddress: "SNP 170, Strečno",
+      email: "zilina@example.test"
+    },
+    pickup: {
+      warehouseName: "Sklad Žilina",
+      address: "SNP 170, Strečno",
+      hours: "Utorok – piatok 11:00 – 19:00; sobota 09:00 – 15:00; nedeľa a pondelok zatvorené.",
+      instructions: "Pri prevzatí uveďte číslo zásielky a predložte doklad totožnosti. Zásielku vám vydá pracovník skladu.",
+      readyAt: "2026-12-10T11:00",
+      locationId: "zilina"
+    },
+    editable: false
   }
 };
 
@@ -756,12 +789,16 @@ if (trackingForm) {
     deliveryMessage.classList.remove("is-success");
   }
 
-  function renderTracking(number, result) {
+  function renderTracking(number, result, revealResult = true) {
     const saved = savedDeliveries[number] || {};
     const method = saved.method || result.deliveryMethod;
     const branchPickup = method === "branch";
     const branch = result.branch;
-    const statusIndex = ["Prijatá", "V preprave", "V doručovaní", "Doručená"].indexOf(result.status);
+    const pickup = result.pickup;
+    const routeLabels = pickup
+      ? ["Prijatá", "V preprave", "Pripravená na osobný odber", "Prevzatá zákazníkom"]
+      : ["Prijatá", "V preprave", "V doručovaní", "Doručená"];
+    const statusIndex = routeLabels.indexOf(result.status);
     document.querySelector("#tracking-number-value").textContent = number;
     document.querySelector("#tracking-status").textContent = result.status;
     document.querySelector("#tracking-location").textContent =
@@ -772,14 +809,21 @@ if (trackingForm) {
       branchPickup ? "Miesto odberu" : "Adresa doručenia";
     document.querySelector("#tracking-address").textContent =
       saved.address || (branchPickup ? branch.pickupAddress : result.deliveryAddress) || "Údaj nie je k dispozícii";
+    document.querySelector("#tracking-address-detail").hidden = Boolean(pickup);
     document.querySelector("#tracking-time-label").textContent =
-      result.status === "Doručená"
+      pickup
+        ? result.status === "Prevzatá zákazníkom" ? "Prevzaté" : "Pripravená na odber od"
+        : result.status === "Doručená"
         ? "Doručené"
         : result.delayed
           ? "Aktualizovaný termín doručenia"
           : "Predpokladané doručenie";
     document.querySelector("#tracking-time").textContent =
-      dateLabel(saved.date || (result.status === "Doručená" ? result.deliveredAt : result.estimatedDelivery));
+      dateLabel(
+        pickup
+          ? pickup.pickedUpAt || pickup.readyAt
+          : saved.date || (result.status === "Doručená" ? result.deliveredAt : result.estimatedDelivery)
+      );
     const delayNotice = document.querySelector("#tracking-delay");
     delayNotice.hidden = !result.delayed;
     delayNotice.textContent = result.delayed
@@ -787,11 +831,27 @@ if (trackingForm) {
       : "";
 
     document.querySelector("#tracking-branch-name").textContent = branch.name;
+    document.querySelector("#tracking-branch-contact").hidden = Boolean(pickup);
     const branchEmail = document.querySelector("#tracking-branch-email");
     branchEmail.href = `mailto:${branch.email}`;
     branchEmail.textContent = branch.email;
 
+    const pickupDetails = document.querySelector("#tracking-pickup-details");
+    pickupDetails.hidden = !pickup;
+    if (pickup) {
+      document.querySelector("#pickup-warehouse").textContent = pickup.warehouseName;
+      document.querySelector("#pickup-address").textContent = pickup.address;
+      document.querySelector("#pickup-hours").textContent = pickup.hours;
+      document.querySelector("#pickup-instructions").textContent = pickup.instructions;
+      document.querySelector("#simulate-pickup").hidden = result.status !== "Pripravená na osobný odber";
+      document.querySelector("#pickup-message").textContent =
+        result.status === "Prevzatá zákazníkom"
+          ? "Ukážková zásielka bola označená ako prevzatá zákazníkom."
+          : "";
+    }
+
     document.querySelectorAll("#tracking-route .route-step").forEach((step, index) => {
+      step.textContent = routeLabels[index];
       step.classList.toggle("is-complete", index < statusIndex);
       step.classList.toggle("is-current", index === statusIndex);
       if (index === statusIndex) step.setAttribute("aria-current", "step");
@@ -806,7 +866,7 @@ if (trackingForm) {
     trackingEmpty.hidden = true;
     trackingMessage.hidden = true;
     trackingContent.hidden = false;
-    showTrackingResult();
+    if (revealResult) showTrackingResult();
   }
 
   function restoreDeliveryForm() {
@@ -874,6 +934,23 @@ if (trackingForm) {
     }
   });
 
+  document.querySelector("#simulate-pickup").addEventListener("click", () => {
+    const result = trackingData[activeTrackingNumber];
+    if (!result?.pickup || result.status !== "Pripravená na osobný odber") return;
+    result.status = "Prevzatá zákazníkom";
+    result.currentLocation = `${result.status} – ${result.pickup.warehouseName}`;
+    result.pickup.pickedUpAt = new Date().toISOString();
+    renderTracking(activeTrackingNumber, result, false);
+  });
+
+  document.addEventListener("click", (event) => {
+    const trigger = event.target.closest("[data-open-locations-map]");
+    if (!trigger) return;
+    document.querySelector("#locations-open")?.click();
+    const marker = document.querySelector(`.map-marker[data-location="${trigger.dataset.location}"]`);
+    marker?.click();
+  });
+
   document.querySelector("#cancel-delivery").addEventListener("click", () => {
     restoreDeliveryForm();
     deliveryForm.hidden = true;
@@ -929,7 +1006,13 @@ if (trackingForm) {
 }
 
 function getAccounts() {
-  const demo = [{ login: "demo.logistika", password: "Demo123!", company: "Logistika Partner s.r.o.", email: "demo@example.test" }];
+  const demo = [{
+    login: "demo.logistika",
+    password: "Demo123!",
+    company: "Logistika Partner s.r.o.",
+    email: "demo@example.test",
+    hasStorageService: true
+  }];
   const saved = sessionStorage.getItem("nl-accounts");
   let registered = [];
   if (saved) {
@@ -957,7 +1040,8 @@ if (loginForm) {
     sessionStorage.setItem("nl-current-account", JSON.stringify({
       login: account.login,
       company: account.company,
-      email: account.email
+      email: account.email,
+      hasStorageService: account.hasStorageService !== false
     }));
     window.location.href = "objednavky.html";
   });
@@ -997,7 +1081,13 @@ if (registerForm) {
         accounts = [];
       }
     }
-    accounts.push({ login, company: data.get("company").trim(), email, password });
+    accounts.push({
+      login,
+      company: data.get("company").trim(),
+      email,
+      password,
+      hasStorageService: false
+    });
     sessionStorage.setItem("nl-accounts", JSON.stringify(accounts));
     message.textContent = "Účet bol vytvorený. Prejdite na prihlásenie.";
     message.classList.add("is-success");
@@ -1106,20 +1196,105 @@ if (orderSearch && orderFilter) {
   orderFilter.addEventListener("change", filterOrders);
 }
 
-document.querySelectorAll(".stock-card").forEach((card) => {
-  const quantity = Number(card.querySelector("[data-stock-quantity]").value);
-  const minimum = Number(card.querySelector("[data-minimum-stock]").value);
-  const alert = card.querySelector(".stock-alert");
-  if (!Number.isFinite(quantity) || !Number.isFinite(minimum)) {
-    throw new TypeError("Skladové množstvo a minimálny limit musia byť čísla.");
+const stockInventory = document.querySelector("#stock-inventory");
+if (stockInventory) {
+  let account = null;
+  let accountReadError = false;
+  try {
+    const storedAccount = sessionStorage.getItem("nl-current-account");
+    account = storedAccount ? JSON.parse(storedAccount) : null;
+    if (!account || typeof account.login !== "string") {
+      throw new TypeError("Prihlásený účet nemá platný formát.");
+    }
+  } catch (error) {
+    accountReadError = true;
+    console.error("Oprávnenie na zobrazenie skladových zásob sa nepodarilo overiť.", error);
   }
-  const belowMinimum = quantity < minimum;
-  card.classList.toggle("is-low-stock", belowMinimum);
-  alert.hidden = !belowMinimum;
-  alert.textContent = belowMinimum
-    ? `Nízky stav zásob: ${quantity} ks (minimálny limit ${minimum} ks).`
-    : "";
-});
+
+  if (!accountReadError && !Object.hasOwn(account, "hasStorageService")) {
+    account.hasStorageService = true;
+  }
+
+  if (!accountReadError && account.hasStorageService === true) {
+    stockInventory.hidden = false;
+  } else {
+    stockInventory.remove();
+  }
+}
+
+const stockCards = Array.from(document.querySelectorAll(".stock-card"));
+if (stockCards.length) {
+  const stockSearch = document.querySelector("#stock-search");
+  const stockFilter = document.querySelector("#stock-filter");
+  const stockEmpty = document.querySelector("#stock-empty");
+  const stockSummary = {
+    items: document.querySelector('[data-stock-summary="items"]'),
+    quantity: document.querySelector('[data-stock-summary="quantity"]'),
+    low: document.querySelector('[data-stock-summary="low"]')
+  };
+  if (!stockSearch || !stockFilter || !stockEmpty ||
+      !stockSummary.items || !stockSummary.quantity || !stockSummary.low) {
+    throw new Error("Ovládacie prvky a súhrn skladových zásob nie sú dostupné.");
+  }
+
+  const numberFormat = new Intl.NumberFormat("sk-SK");
+  const stockRecords = stockCards.map((card) => {
+    const quantityElement = card.querySelector("[data-stock-quantity]");
+    const minimumElement = card.querySelector("[data-minimum-stock]");
+    const alert = card.querySelector(".stock-alert");
+    const nameElement = card.querySelector("[data-stock-name]");
+    const quantity = Number(quantityElement?.value);
+    const minimum = Number(minimumElement?.value);
+    const unit = quantityElement?.dataset.unit || "ks";
+    const code = card.dataset.stockCode || card.querySelector("strong")?.textContent.trim();
+    const name = nameElement?.textContent.trim();
+    if (!quantityElement || !minimumElement || !alert || !name || !code ||
+        !Number.isFinite(quantity) || !Number.isFinite(minimum) ||
+        quantity < 0 || minimum < 0) {
+      throw new TypeError("Skladová položka musí mať názov, kód a platné číselné zásoby.");
+    }
+
+    const belowMinimum = quantity < minimum;
+    card.dataset.lowStock = String(belowMinimum);
+    card.classList.toggle("is-low-stock", belowMinimum);
+    alert.hidden = !belowMinimum;
+    alert.textContent = belowMinimum
+      ? `Nízky stav zásob: ${numberFormat.format(quantity)} ${unit} (minimálny limit ${numberFormat.format(minimum)} ${unit}).`
+      : "";
+
+    return { card, code, name, quantity, unit, belowMinimum };
+  });
+
+  function updateStockView() {
+    const query = normalizeLocationText(stockSearch.value);
+    const lowOnly = stockFilter.value === "low";
+    const visibleRecords = stockRecords.filter((record) =>
+      (!query || normalizeLocationText(`${record.name} ${record.code}`).includes(query)) &&
+      (!lowOnly || record.belowMinimum)
+    );
+    const visibleCards = new Set(visibleRecords.map((record) => record.card));
+    const totalsByUnit = new Map();
+
+    stockRecords.forEach(({ card }) => {
+      card.hidden = !visibleCards.has(card);
+    });
+    visibleRecords.forEach((record) => {
+      totalsByUnit.set(record.unit, (totalsByUnit.get(record.unit) || 0) + record.quantity);
+    });
+    stockSummary.items.textContent = numberFormat.format(visibleRecords.length);
+    stockSummary.quantity.textContent = Array.from(totalsByUnit, ([unit, quantity]) =>
+      `${numberFormat.format(quantity)} ${unit}`
+    ).join(" · ") || "0";
+    stockSummary.low.textContent = numberFormat.format(
+      visibleRecords.filter((record) => record.belowMinimum).length
+    );
+    stockEmpty.hidden = visibleRecords.length > 0;
+  }
+
+  stockSearch.addEventListener("input", updateStockView);
+  stockFilter.addEventListener("change", updateStockView);
+  updateStockView();
+}
 
 const shipmentForm = document.querySelector("#shipment-form");
 if (shipmentForm) {
@@ -1217,8 +1392,8 @@ if (shipmentForm) {
       const [length, width, height] = dimensions ? dimensions.slice(1).map(Number) : [];
       const calculatedVolume = pieces * length * width * height / 1_000_000;
       const validPackaging = [
-        "Paleta", "Kartónová krabica", "Prepravka / box", "Debna",
-        "Big bag", "Sud / kanister", "Bez obalu / voľný náklad", "Iné"
+        "Paleta", "Krabica", "Prepravka / box", "Debna",
+        "Big bag", "Sud / kanister", "Bez obalu / voľný náklad", "Kontajner", "Iné"
       ];
       const validTransport = [
         "Zberná preprava (LTL) – preferencia, dostupnosť na potvrdenie",

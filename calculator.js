@@ -2,17 +2,23 @@ const calculatorForm = document.querySelector("#calculator-form");
 const calculatorOrderForm = document.querySelector("#shipment-form");
 const shipmentTransferKey = "nl-calculator-order-handoff";
 const fromCalculator = new URLSearchParams(window.location.search).get("fromCalculator") === "1";
-sessionStorage.removeItem("nl-shipment-calculator");
-sessionStorage.removeItem("nl-order-completion");
-if (!fromCalculator) sessionStorage.removeItem(shipmentTransferKey);
+let storageCleanupFailed = false;
+try {
+  sessionStorage.removeItem("nl-shipment-calculator");
+  sessionStorage.removeItem("nl-order-completion");
+  if (!fromCalculator) sessionStorage.removeItem(shipmentTransferKey);
+} catch {
+  storageCleanupFailed = true;
+}
 const validPackaging = new Set([
   "Paleta",
-  "Kartónová krabica",
+  "Krabica",
   "Prepravka / box",
   "Debna",
   "Big bag",
   "Sud / kanister",
   "Bez obalu / voľný náklad",
+  "Kontajner",
   "Iné"
 ]);
 
@@ -108,11 +114,11 @@ if (calculatorForm) {
   const warning = document.querySelector("#calculator-warning");
   const sizeWarning = document.querySelector("#calculator-size-warning");
   const message = document.querySelector("#calculator-message");
+  const draftMessage = document.querySelector("#calculator-draft-message");
   const inputStep = document.querySelector("#calculator-input-step");
   const resultStep = document.querySelector("#calculator-result-step");
   const stepOne = document.querySelector("#calculator-step-one");
   const stepTwo = document.querySelector("#calculator-step-two");
-  const workspace = document.querySelector(".calculator-workspace");
   const resultHeading = document.querySelector("#calculator-summary-title");
   const editButton = document.querySelector("#calculator-edit");
   const continueButton = document.querySelector("#calculator-continue");
@@ -123,6 +129,9 @@ if (calculatorForm) {
   let routeController;
   let routeRequest = 0;
   let roadDistanceKm = null;
+  if (storageCleanupFailed) {
+    draftMessage.textContent = "Dočasné údaje nemožno vymazať z úložiska prehliadača. Výpočet je dostupný, prenos do objednávky môže byť obmedzený.";
+  }
 
   function positiveNumber(id) {
     const input = document.querySelector(id);
@@ -425,8 +434,9 @@ if (calculatorForm) {
 
     const heading = showingResult ? resultHeading : document.querySelector("#calculator-fields-title");
     heading.focus({ preventScroll: true });
-    workspace.scrollIntoView({
-      block: "start",
+    const panelTop = panel.getBoundingClientRect().top + window.scrollY;
+    window.scrollTo({
+      top: Math.max(0, panelTop - 118),
       behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"
     });
   }
@@ -460,7 +470,7 @@ if (calculatorForm) {
 
     try {
       sessionStorage.setItem(shipmentTransferKey, JSON.stringify(shipment));
-      window.top.location.href = "sluzby.html?fromCalculator=1#objednanie-prepravy";
+      window.top.location.href = "sluzby.html?fromCalculator=1";
     } catch {
       message.textContent = "Údaje sa nepodarilo pripraviť na prenos do objednávky. Skúste to znova.";
     }
@@ -595,12 +605,15 @@ if (calculatorOrderForm) {
 
       completionFields.loadingPlace.value = shipment.origin;
       completionFields.deliveryPlace.value = shipment.destination;
+      completionFields.type.value = shipment.packaging;
       completionFields.pieces.value = String(shipment.pieces);
       completionFields.weight.value = String(shipment.weightKg);
       completionFields.length.value = String(shipment.lengthCm);
       completionFields.width.value = String(shipment.widthCm);
       completionFields.height.value = String(shipment.heightCm);
       completionFields.transport.value = shipment.transport;
+      const typeField = calculatorOrderForm.querySelector(".shipment-type-field");
+      if (typeField) typeField.hidden = true;
       const piecesField = document.querySelector(".shipment-prefilled-field");
       if (piecesField) piecesField.hidden = true;
       calculatorOrderForm.dataset.calculatorPrefilled = "true";
@@ -621,6 +634,8 @@ if (calculatorOrderForm) {
     calculatorOrderForm.dataset.calculatorPrefilled = "false";
     const piecesField = calculatorOrderForm.querySelector(".shipment-prefilled-field");
     if (piecesField) piecesField.hidden = false;
+    const typeField = calculatorOrderForm.querySelector(".shipment-type-field");
+    if (typeField) typeField.hidden = false;
     calculatorOrderForm.querySelectorAll("[data-location-autocomplete]").forEach((input) => {
       input.dispatchEvent(new Event("locationreset"));
     });

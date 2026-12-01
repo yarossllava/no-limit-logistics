@@ -47,9 +47,10 @@
           <form class="tracking-form tracking-form-card" id="tracking-form" novalidate>
             <label for="tracking-number">Číslo zásielky</label>
             <div class="tracking-controls">
-              <input id="tracking-number" name="tracking-number" type="text" autocomplete="off">
+              <input id="tracking-number" name="tracking-number" type="text" autocomplete="off" placeholder="napr. TEST-001">
               <button class="button button-primary" type="submit">Sledovať</button>
             </div>
+            <p class="tracking-demo-hint">Scenár osobného odberu: <strong>TEST-ODBER-001</strong></p>
           </form>
         </div>
         <article class="tracking-card" id="tracking-result" aria-live="polite" aria-label="Výsledok sledovania zásielky" tabindex="-1">
@@ -69,9 +70,24 @@
             <dl class="tracking-details">
               <div><dt>Aktuálna poloha</dt><dd id="tracking-location"></dd></div>
               <div><dt>Spôsob doručenia</dt><dd id="tracking-method"></dd></div>
-              <div><dt id="tracking-address-label">Adresa doručenia</dt><dd id="tracking-address"></dd></div>
+              <div id="tracking-address-detail"><dt id="tracking-address-label">Adresa doručenia</dt><dd id="tracking-address"></dd></div>
               <div><dt id="tracking-time-label">Predpokladané doručenie</dt><dd id="tracking-time"></dd></div>
             </dl>
+            <section class="tracking-pickup-details" id="tracking-pickup-details" aria-labelledby="tracking-pickup-title" hidden>
+              <h3 id="tracking-pickup-title">Osobný odber</h3>
+              <dl class="tracking-pickup-facts">
+                <div><dt>Výdajný sklad</dt><dd id="pickup-warehouse"></dd></div>
+                <div><dt>Adresa</dt><dd id="pickup-address"></dd></div>
+                <div><dt>Otváracie hodiny</dt><dd id="pickup-hours"></dd></div>
+                <div><dt>Pokyny na prevzatie</dt><dd id="pickup-instructions"></dd></div>
+              </dl>
+              <p class="tracking-pickup-note">Zásielka je tu uložená dočasne na vyzdvihnutie; nejde o dlhodobé skladovanie firemných zásob.</p>
+              <div class="tracking-pickup-actions">
+                <button class="button button-secondary" type="button" data-open-locations-map data-location="zilina">Otvoriť mapu výdajného skladu</button>
+                <button class="button button-primary" id="simulate-pickup" type="button">Simulovať prevzatie zásielky</button>
+              </div>
+              <p class="form-message" id="pickup-message" role="status"></p>
+            </section>
             <section class="tracking-branch-contact" id="tracking-branch-contact" aria-labelledby="tracking-branch-title">
               <h3 id="tracking-branch-title">Kontakt na pobočku</h3>
               <p id="tracking-branch-name"></p>
@@ -214,20 +230,6 @@
         </div>
         <div class="reviews-position" id="reviews-position" role="progressbar" aria-label="Pozícia v recenziách" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
           <span></span>
-        </div>
-      </div>
-    </section>
-
-    <section class="content-section" aria-labelledby="tracking-faq-title">
-      <div class="page-width">
-        <div class="section-heading">
-          <div><p class="eyebrow">Pomoc</p><h2 id="tracking-faq-title">Najčastejšie otázky</h2></div>
-        </div>
-        <div class="disclosure-list">
-          <details><summary>Čo robiť, ak sa zásielka nenašla?</summary><p>Skontrolujte správnosť čísla. Ak ho máte v potvrdení odoslania a stále sa nenašlo, obráťte sa na odosielateľa alebo na dopravcu uvedeného v potvrdení.</p></details>
-          <details><summary>Prečo nevidím polohu alebo termín doručenia?</summary><p>Nie všetky údaje sú dostupné pri každej zásielke. Zobrazia sa len informácie dostupné pre zadané číslo zásielky.</p></details>
-          <details><summary>Môžem zmeniť adresu alebo termín doručenia?</summary><p>Úprava je dostupná len pri stavoch Prijatá a V preprave.</p></details>
-          <details><summary>Čo robiť pri meškaní alebo probléme s doručením?</summary><p>Skontrolujte aktualizovaný termín v prehľade zásielky. Pri probléme kontaktujte uvedenú pobočku a oznámte číslo zásielky.</p></details>
         </div>
       </div>
     </section>
