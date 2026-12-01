@@ -2,7 +2,7 @@
 
 ## 1. Cieľ
 
-Návrh spája sledovanie zásielok bez registrácie, klientsku zónu Môj No Limit a online objednanie prepravy. Príjemcom má sprístupniť stav a čas doručenia, e-shopom prehľad objednávok, zásob a vratiek a firmám jednoduché zadanie prepravy. Školský prototyp používa iba testovacie údaje.
+Návrh spája sledovanie zásielok bez registrácie, klientsku zónu Môj No Limit a online objednanie prepravy. Príjemcom má sprístupniť stav a čas doručenia, e-shopom prehľad objednávok, zásob a vratiek a firmám jednoduché zadanie prepravy. Zobrazené zásielky, prepravy a kontakty sú ilustračné; používateľ môže v klientskom účte uložiť vlastný názov firmy a e-mail v prehliadači.
 
 ### Kto bude web používať
 
@@ -74,22 +74,22 @@ Upraviť doručenie otvorí v rovnakom bloku adresu a dostupné dátumy. Uloži�
 
 ![Môj No Limit – Prehľad objednávok](prototyp/objednavky.png)
 
-Pre Martina sú najdôležitejšie zoznam objednávok, vyhľadávanie podľa čísla, filter podľa stavu a označenie problémov. Objednávky zobrazujú testovacie záznamy TEST-OBJ-001 až TEST-OBJ-003; dokončené záznamy sa nájdu filtrom Doručená. Objednať prepravu vedie na existujúci formulár v Služby a preprava. Odhlásiť sa vráti používateľa na prihlásenie.
+Pre Martina sú najdôležitejšie zoznam objednávok, vyhľadávanie podľa čísla, filter podľa stavu a označenie problémov. Objednávky zobrazujú záznamy TEST-OBJ-001 až TEST-OBJ-003; dokončené záznamy sa nájdu filtrom Doručená. Detail každej objednávky sa dá rozbaliť priamo v riadku a obsahuje položku, typ zásielky, počet kusov, nakládku a vykládku. Objednať prepravu vedie na existujúci formulár v Služby a preprava. Odhlásiť sa vráti používateľa na prihlásenie.
 
 ### Ďalšie podsekcie klientskej zóny
 
-- **Sklad:** kód položky, názov a množstvo na sklade. Tri testovacie položky, iba prezeranie.
+- **Sklad:** kód položky, názov a množstvo na sklade. Tri položky sú iba na prezeranie; každá má ilustračný minimálny limit a pri poklese pod limit sa zobrazí farebné aj textové upozornenie.
 - **Vratky:** číslo vratky, číslo objednávky a stav Prijatá, Spracováva sa alebo Vybavená.
-- **Prepravy:** číslo, stav, predpokladané doručenie a meškanie. Jedna testovacia preprava má označené meškanie jeden pracovný deň.
-- **Účet:** názov firmy, kontaktný e-mail a Login prihláseného testovacieho účtu. Heslo sa nezobrazuje; údaje sa tu neupravujú.
+- **Prepravy:** tri ilustračné prepravy zobrazujú číslo, stav, polohu, ETA, prípadné meškanie a samostatný ilustračný kontakt ku každej preprave.
+- **Účet:** názov firmy a kontaktný e-mail možno upraviť a uložiť v prehliadači; pri objednávaní sa predvyplnia. Login sa zobrazuje, heslo nie. Profil sa ukladá v `localStorage` a nie je synchronizovaný medzi zariadeniami.
 
 ### Služby a preprava a objednanie prepravy
 
 ![Služby a preprava – Objednanie prepravy](prototyp/sluzby-preprava.png)
 
-Tri položky služieb sú Zmluvná logistika, Distribúcia a E-commerce logistika. Formulár pre Petra obsahuje šesť povinných polí: Typ zásielky, Miesto nakládky, Dátum a čas nakládky, Miesto vykládky, Dátum a čas vykládky a Počet kusov.
+Tri položky služieb sú Zmluvná logistika, Distribúcia a E-commerce logistika. Stránka uvádza orientačné podmienky prepravy. Formulár pre Petra zachováva šesť povinných údajov o zásielke: Typ zásielky, Miesto nakládky, Dátum a čas nakládky, Miesto vykládky, Dátum a čas vykládky a Počet kusov; vyžaduje aj kontaktný e-mail. Názov firmy je voliteľný a môže sa predvyplniť z uloženého profilu.
 
-Odoslať overí vyplnenie, kladný celý počet kusov a poradie termínov. Vykládka nemôže byť pred nakládkou. Po úspešnom odoslaní sa zobrazí testovacie potvrdenie; firme sa nič neodosiela. Výpočet ceny, váha a tarifné pravidlá nie sú súčasťou tejto verzie.
+Odoslať overí vyplnenie, kladný celý počet kusov a poradie termínov. Vykládka nemôže byť pred nakládkou. Kalkulačka vypočíta orientačnú cenu podľa ilustračných sadzieb LTL/FTL, vzdialenosti, objemu a hmotnosti; výsledok je bez DPH a príplatkov a nie je cenovou ponukou. Nebezpečný alebo neznámy náklad vyžaduje individuálne nacenenie. Po úspešnej odpovedi Formspree sa potvrdí odoslanie dopytu, nie prijatie prepravy dopravcom.
 
 ### Prihlásenie a registrácia
 
@@ -116,7 +116,7 @@ Papierový návrh som testovala s prvým účastníkom. Klikateľný prototyp so
 
 Technicky boli overené navigácia a návrat cez logo, sledovanie a chybové stavy, úprava doručenia so zrušením a potvrdením, obmedzenie podľa stavu, testovací vstup a registrácia, vyhľadávanie a filter objednávok, otvorenie všetkých podsekcií, povinné polia formy, počet kusov a poradie termínov. Úspešné testovacie odoslanie zobrazí potvrdenie. Technická kontrola nenahrádza test s používateľom.
 
-Samostatný detail objednávky, konkrétne podmienky prepravy, kontakt na vybranú pobočku, skutočné účty a napojenie na systémy firmy zostávajú mimo implementovaného rozsahu. Údaje a kontakty v prototype sú testovacie. Zmeny po obnovení stránky nepretrvávajú.
+Konkrétne podmienky prepravy, kontakt na vybranú pobočku, skutočné účty a napojenie na systémy firmy zostávajú mimo implementovaného rozsahu. Údaje v detailoch objednávok a minimálne limity zásob sú ilustračné.
 
 ## 5. Vizuálny štýl
 

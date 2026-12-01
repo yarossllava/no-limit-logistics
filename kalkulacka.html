@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="sk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Orientačný výpočet objemu a parametrov zásielky No Limit Logistics.">
+  <title>Kalkulačka prepravy | No Limit Logistics</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <script src="script.js" defer></script>
+  <script src="calculator.js" defer></script>
+</head>
+<body data-page="calculator">
+  <a class="skip-link" href="#main">Preskočiť na obsah</a>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="index.html" aria-label="No Limit Logistics - domov">
+        <svg class="brand-symbol" viewBox="0 0 48 48" aria-hidden="true">
+          <path d="M4 14h9M2 21h11M5 28h8"/>
+          <path d="M14 15l14-7 14 7v18l-14 7-14-7zM14 15l14 7 14-7M28 22v18M14 24l14 7 14-7"/>
+        </svg>
+        <span class="brand-name"><strong>No Limit</strong><span>Logistics</span></span>
+      </a>
+      <button class="menu-toggle" type="button" aria-label="Otvoriť navigačné menu" aria-expanded="false" aria-controls="primary-navigation">
+        <span class="menu-toggle-label">Menu</span>
+        <span class="menu-icon" aria-hidden="true"><i></i><i></i><i></i></span>
+      </button>
+      <nav class="primary-nav" id="primary-navigation" aria-label="Hlavná navigácia">
+        <a href="index.html">Sledovanie zásielky</a>
+        <a href="sluzby.html">Služby a preprava</a>
+        <a href="moje-no-limit.html">Môj No Limit</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="content-section">
+      <div class="page-width">
+        <div class="section-heading calculator-heading">
+          <div><h1>Kalkulačka prepravy</h1></div>
+          <p>Vypočítajte objem, cestnú vzdialenosť a orientačnú cenu podľa ilustračných taríf.</p>
+        </div>
+
+        <div class="calculator-layout">
+          <div class="calculator-workspace">
+            <ol class="calculator-steps" aria-label="Postup výpočtu">
+              <li class="is-current" id="calculator-step-one" aria-current="step">1. Parametre zásielky</li>
+              <li id="calculator-step-two">2. Výsledok výpočtu</li>
+            </ol>
+            <form class="calculator-form" id="calculator-form" novalidate>
+              <section class="calculator-panel calculator-step-panel" id="calculator-input-step" aria-labelledby="calculator-fields-title">
+                <h2 id="calculator-fields-title" tabindex="-1">Parametre zásielky</h2>
+                <div class="calculator-fields">
+                  <label for="calculator-origin">Mesto nakládky
+                    <input id="calculator-origin" name="origin" type="text" list="calculator-origin-options" autocomplete="off" aria-describedby="calculator-origin-error" required>
+                    <datalist id="calculator-origin-options"></datalist>
+                    <span class="calculator-field-error" id="calculator-origin-error"></span>
+                  </label>
+                  <label for="calculator-destination">Mesto vykládky
+                    <input id="calculator-destination" name="destination" type="text" list="calculator-destination-options" autocomplete="off" aria-describedby="calculator-destination-error" required>
+                    <datalist id="calculator-destination-options"></datalist>
+                    <span class="calculator-field-error" id="calculator-destination-error"></span>
+                  </label>
+                  <p class="calculator-route-status" id="calculator-route-status" role="status" aria-live="polite">Zadajte mestá a vyberte ich z návrhov pre orientačnú vzdialenosť.</p>
+                  <label for="calculator-pieces">Počet kusov
+                    <input id="calculator-pieces" name="pieces" type="number" min="1" step="1" inputmode="numeric" aria-describedby="calculator-pieces-error" required>
+                    <span class="calculator-field-error" id="calculator-pieces-error"></span>
+                  </label>
+                  <label for="calculator-weight">Celková hmotnosť vrátane obalu (kg)
+                    <input id="calculator-weight" name="weight" type="number" min="0" step="any" inputmode="decimal" aria-describedby="calculator-weight-error" required>
+                    <span class="calculator-field-error" id="calculator-weight-error"></span>
+                  </label>
+                  <label for="calculator-length">Dĺžka jedného kusa (cm)
+                    <input id="calculator-length" name="length" type="number" min="0" step="any" inputmode="decimal" aria-describedby="calculator-length-error" required>
+                    <span class="calculator-field-error" id="calculator-length-error"></span>
+                  </label>
+                  <label for="calculator-width">Šírka jedného kusa (cm)
+                    <input id="calculator-width" name="width" type="number" min="0" step="any" inputmode="decimal" aria-describedby="calculator-width-error" required>
+                    <span class="calculator-field-error" id="calculator-width-error"></span>
+                  </label>
+                  <label for="calculator-height">Výška jedného kusa (cm)
+                    <input id="calculator-height" name="height" type="number" min="0" step="any" inputmode="decimal" aria-describedby="calculator-height-error" required>
+                    <span class="calculator-field-error" id="calculator-height-error"></span>
+                  </label>
+                  <label for="calculator-packaging">Balenie
+                    <select id="calculator-packaging" name="packaging" aria-describedby="calculator-packaging-error" required>
+                      <option value="">Vyberte balenie</option>
+                      <option>Paleta</option>
+                      <option>Kartónová krabica</option>
+                      <option>Prepravka / box</option>
+                      <option>Debna</option>
+                      <option>Big bag</option>
+                      <option>Sud / kanister</option>
+                      <option>Bez obalu / voľný náklad</option>
+                      <option>Iné</option>
+                    </select>
+                    <span class="calculator-field-error" id="calculator-packaging-error"></span>
+                  </label>
+                  <label for="calculator-packaging-other" id="calculator-packaging-other-field" hidden>Špecifikujte balenie
+                    <input id="calculator-packaging-other" name="packagingOther" type="text" aria-describedby="calculator-packaging-other-error">
+                    <span class="calculator-field-error" id="calculator-packaging-other-error"></span>
+                  </label>
+                  <label for="calculator-transport">Preferovaný typ prepravy
+                    <select id="calculator-transport" name="transport" aria-describedby="calculator-transport-error" required>
+                      <option value="">Vyberte typ alebo požiadajte o radu</option>
+                      <option value="ltl">Zberná preprava (LTL)</option>
+                      <option value="ftl">Celovozová preprava (FTL)</option>
+                      <option value="unsure">Neviem, poraďte mi</option>
+                    </select>
+                    <span class="calculator-field-error" id="calculator-transport-error"></span>
+                  </label>
+                  <p class="calculator-transport-note">LTL a FTL sú iba vaše preferencie. Kalkulačka neoveruje dostupnosť služby ani nepotvrdzuje konečné podmienky prepravy.</p>
+                  <label for="calculator-hazard">Nebezpečný náklad
+                    <select id="calculator-hazard" name="hazard" aria-describedby="calculator-hazard-error" required>
+                      <option value="">Vyberte stav</option>
+                      <option value="no">Nie, nejde o nebezpečný náklad</option>
+                      <option value="yes">Áno – vyžaduje individuálne posúdenie</option>
+                      <option value="unknown">Nie je známe – vyžaduje preverenie</option>
+                    </select>
+                    <span class="calculator-field-error" id="calculator-hazard-error"></span>
+                  </label>
+                </div>
+                <details class="calculator-api-details">
+                  <summary>Ako funguje výpočet?</summary>
+                  <p>Objem je vypočítaný z počtu kusov a rozmerov. Návrhy miest poskytuje Open-Meteo a cestnú vzdialenosť sa kalkulačka pokúsi získať cez OSRM; táto vzdialenosť je orientačná a nezohľadňuje aktuálnu dopravu. Ak externá služba nie je dostupná, údaje zásielky a výpočet objemu zostanú použiteľné. Názvy miest sa pri vyhľadávaní posielajú službe Open-Meteo. Jej bezplatný plán je určený na nekomerčné použitie.</p>
+                </details>
+                <details class="calculator-api-details">
+                  <summary>Ilustračné tarify</summary>
+                  <p>LTL: základ 30 €, 0,60 €/km, 12 €/m³ a 0,03 €/kg; minimálne 50 €. FTL: základ 110 €, 1,15 €/km, 5 €/m³ a 0,01 €/kg; minimálne 180 €. Výsledok je orientačný, bez DPH a príplatkov, nie je cenovou ponukou. Nebezpečný alebo neznámy náklad vyžaduje individuálne nacenenie.</p>
+                </details>
+                <p class="calculator-api-note">
+                  <a href="https://open-meteo.com/en/terms" target="_blank" rel="noopener noreferrer">Open-Meteo – podmienky</a> ·
+                  <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors (ODbL)</a> ·
+                  <a href="https://project-osrm.org/" target="_blank" rel="noopener noreferrer">OSRM</a>
+                </p>
+                <div class="calculator-step-actions">
+                  <button class="button button-primary" type="submit">Vypočítať prepravu</button>
+                </div>
+                <p class="form-message calculator-draft-message" id="calculator-draft-message" role="status" aria-live="polite"></p>
+            </section>
+
+            <section class="calculator-summary calculator-step-panel" id="calculator-result-step" aria-labelledby="calculator-summary-title" hidden>
+              <p class="eyebrow">Krok 2 z 2</p>
+              <h2 id="calculator-summary-title" tabindex="-1">Výsledok výpočtu</h2>
+              <p class="calculator-warning" id="calculator-warning" hidden></p>
+              <p class="calculator-warning calculator-size-warning" id="calculator-size-warning" hidden>Náklad môže vyžadovať individuálne posúdenie prepravy.</p>
+              <dl class="calculator-result-list">
+                <div><dt>Mesto nakládky</dt><dd id="result-origin">—</dd></div>
+                <div><dt>Mesto vykládky</dt><dd id="result-destination">—</dd></div>
+                <div><dt>Počet kusov</dt><dd id="result-pieces">—</dd></div>
+                <div><dt>Celková hmotnosť</dt><dd id="result-weight">—</dd></div>
+                <div><dt>Rozmery jedného kusa</dt><dd id="result-dimensions">—</dd></div>
+                <div><dt>Celkový geometrický objem</dt><dd id="result-volume">—</dd></div>
+                <div><dt>Balenie</dt><dd id="result-packaging">—</dd></div>
+                <div><dt>Preferovaný typ prepravy</dt><dd id="result-transport">—</dd></div>
+                <div><dt>Cestná vzdialenosť</dt><dd id="result-distance">Zatiaľ nedostupná</dd></div>
+                <div><dt>Nebezpečný náklad</dt><dd id="result-hazard">—</dd></div>
+              </dl>
+              <p class="calculator-price" id="result-price" role="status" aria-live="polite">Orientačná cena sa zobrazí po výpočte.</p>
+              <div class="calculator-step-actions calculator-result-actions">
+                <button class="button button-secondary" id="calculator-edit" type="button">Upraviť údaje</button>
+                <button class="button button-primary" id="calculator-continue" type="button">Pokračovať k objednávke</button>
+              </div>
+              <p class="form-message" id="calculator-message" role="status" aria-live="polite"></p>
+            </section>
+            </form>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer" data-shared-footer><div class="page-width footer-inner"><a class="footer-brand" href="index.html">No Limit Logistics</a><a href="kalkulacka.html">Kalkulačka prepravy</a><a class="back-to-top" href="#main">Naspäť hore ↑</a></div></footer>
+  <script src="footer.js" defer></script>
+</body>
+</html>

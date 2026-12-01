@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="sk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Informácie o spracúvaní údajov pri používaní webových formulárov No Limit Logistics.">
+  <title>Ochrana osobných údajov – návrh | No Limit Logistics</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Preskočiť na obsah</a>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="index.html" aria-label="No Limit Logistics - domov">
+        <svg class="brand-symbol" viewBox="0 0 48 48" aria-hidden="true"><path d="M4 14h9M2 21h11M5 28h8"/><path d="M14 15l14-7 14 7v18l-14 7-14-7zM14 15l14 7 14-7M28 22v18M14 24l14 7 14-7"/></svg>
+        <span class="brand-name"><strong>No Limit</strong><span>Logistics</span></span>
+      </a>
+    </div>
+  </header>
+  <main id="main">
+    <section class="content-section">
+      <div class="page-width privacy-content">
+        <p class="eyebrow">Informácie o údajoch</p>
+        <h1>Informácie o spracúvaní osobných údajov</h1>
+        <p class="privacy-draft-warning"><strong>Toto je pracovný návrh, nie dokončené právne oznámenie.</strong> Pred verejným nasadením treba doplniť a overiť prevádzkovateľa, právny základ, dobu uchovávania, príjemcov a kontaktné údaje.</p>
+
+        <h2>Údaje z objednávkového formulára</h2>
+        <p>Pri odoslaní objednávkového dopytu sa cez zabezpečené HTTPS spojenie odošle kontaktný e-mail a údaje, ktoré používateľ vyplnil alebo preniesol z kalkulačky, službe Formspree. Formulár používa endpoint <code>formspree.io/f/myewbabr</code>. Pred odoslaním si používateľ môže skontrolovať dopyt. Nezadávajte citlivé údaje, ktoré nie sú potrebné na vybavenie prepravy.</p>
+        <p>Formulár uvádza, že Formspree môže spracúvať údaje v USA a ďalších krajinách, a odkazuje na <a href="https://formspree.io/legal/privacy-policy/" target="_blank" rel="noopener noreferrer">zásady ochrany súkromia Formspree</a>. Zmluvné podmienky, príjemcovia, prenosové záruky a doby uchovávania pre konkrétnu konfiguráciu musia byť pred produkčným použitím osobitne overené.</p>
+
+        <h2>Kalkulačka a externé služby</h2>
+        <p>Kalkulačka používa Open-Meteo Geocoding na vyhľadanie miest a službu OSRM na orientačný výpočet cestnej vzdialenosti. Týmto službám sa pri vyhľadávaní posielajú názvy miest alebo súradnice trasy; poskytovatelia môžu spracúvať aj IP adresu a technické údaje požiadavky. Kalkulačka týmto požiadavkám neposiela kontaktný e-mail. Ich uchovávanie údajov treba overiť podľa aktuálnych podmienok poskytovateľov. Dostupnosť a presnosť cestnej vzdialenosti závisí od týchto externých služieb.</p>
+        <p>Orientačný výpočet trasy používa OSRM s podkladmi OpenStreetMap. Odkazy na poskytovateľov a atribúcia OpenStreetMap sú viditeľné na kalkulačke. Dekoratívna mapa pozadia je lokálna ilustrácia.</p>
+
+        <h2>Dočasné uloženie v prehliadači</h2>
+        <p>Rozpracované parametre zásielky a doplnenie objednávky sa ukladajú do <code>sessionStorage</code> v tej istej karte, aby sa zachovali pri obnovení stránky a návrate z objednávky. Kontaktný e-mail sa do tohto konceptu neukladá. Po potvrdenom úspešnom odoslaní Formspree sa koncepty vymažú; inak zostávajú v danej karte pre opakovanie alebo pokračovanie a možno ich odstrániť zatvorením karty.</p>
+        <p>Ak v sekcii Účet uložíte názov firmy a kontaktný e-mail, tieto údaje sa ukladajú do <code>localStorage</code> tohto prehliadača a zostávajú tam aj po zatvorení karty, kým nevymažete údaje webu v nastaveniach prehliadača. Používajú sa na predvyplnenie formulára prepravy a službe Formspree sa odošlú až po odoslaní formulára. Heslá sa do <code>localStorage</code> neukladajú. Profil nie je synchronizovaný medzi zariadeniami.</p>
+
+        <h2>Čo treba doplniť pred produkčným použitím</h2>
+        <ul>
+          <li>Úplný názov a kontaktné údaje prevádzkovateľa a jeho prípadného zástupcu.</li>
+          <li>Účely a právne základy spracúvania jednotlivých kategórií údajov.</li>
+          <li>Overené doby uchovávania, príjemcovia údajov a podmienky medzinárodných prenosov.</li>
+          <li>Pokyny na uplatnenie práv dotknutých osôb a kontakt na príslušný dozorný orgán.</li>
+          <li>Potvrdenie, že nastavenie Formspree a používanie externých API zodpovedá zamýšľanému spracúvaniu.</li>
+        </ul>
+        <p>Webový prototyp nepredstavuje potvrdenie, že dopyt bude prijatý alebo vybavený logistickým prevádzkovateľom.</p>
+      </div>
+    </section>
+  </main>
+  <footer class="site-footer" data-shared-footer>
+    <div class="page-width footer-inner">
+      <a class="footer-brand" href="index.html">No Limit Logistics</a>
+      <a href="ochrana-udajov.html">Ochrana osobných údajov</a>
+      <a class="back-to-top" href="#main">Naspäť hore ↑</a>
+    </div>
+  </footer>
+  <script src="footer.js" defer></script>
+</body>
+</html>

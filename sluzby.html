@@ -5,7 +5,7 @@
   <title>Služby a preprava | No Limit Logistics</title>
   <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css"><script src="script.js" defer></script>
+  <link rel="stylesheet" href="styles.css"><script src="script.js" defer></script><script src="calculator.js" defer></script>
 </head>
 <body data-page="services">
   <a class="skip-link" href="#main">Preskočiť na obsah</a>
@@ -17,28 +17,82 @@
     <button class="menu-toggle" type="button" aria-label="Otvoriť navigačné menu" aria-expanded="false" aria-controls="primary-navigation"><span class="menu-toggle-label">Menu</span><span class="menu-icon" aria-hidden="true"><i></i><i></i><i></i></span></button>
     <nav class="primary-nav" id="primary-navigation" aria-label="Hlavná navigácia"><a href="index.html">Sledovanie zásielky</a><a class="is-active" href="sluzby.html" aria-current="page">Služby a preprava</a><a href="moje-no-limit.html">Môj No Limit</a></nav>
   </div></header>
-  <div class="prototype-note"><p>Školský testovací prototyp · údaje a odoslania nie sú spojené so skutočnými systémami.</p></div>
   <main id="main"><section class="content-section"><div class="page-width">
-    <div class="section-heading reveal"><div><p class="eyebrow">Pre firmy a logistiku</p><h1>Služby a preprava</h1></div><p>Vyberte logistické riešenie a odošlite testovú objednávku prepravy.</p></div>
+    <div class="section-heading reveal"><div><p class="eyebrow">Pre firmy a logistiku</p><h1>Služby a preprava</h1></div><p>Vyberte logistické riešenie a odošlite dopyt na prepravu.</p></div>
     <div class="service-grid">
       <article class="service-card reveal"><span>01</span><h2>Zmluvná logistika</h2><p>Dlhodobejšie logistické riešenia a pravidelné toky zásielok.</p></article>
       <article class="service-card reveal"><span>02</span><h2>Distribúcia</h2><p>Organizácia presunu zásielok medzi skladmi a k príjemcom.</p></article>
       <article class="service-card reveal"><span>03</span><h2>E-commerce logistika</h2><p>Podpora objednávok, skladových pohybov a expedície e-shopov.</p></article>
     </div>
-    <div class="shipment-layout">
-      <div class="shipment-intro reveal"><p class="eyebrow">Objednanie prepravy</p><h2>Zadajte testovú zásielku</h2><p>Formulár slúži iba na testovanie. Cena ani váha sa nepočítajú.</p></div>
-      <form class="shipment-form reveal" id="shipment-form" novalidate>
-        <label for="shipment-type">Typ zásielky<select id="shipment-type" name="type" required><option value="">Vyberte typ</option><option>Paleta</option><option>Krabica</option><option>Kontajner</option></select></label>
-        <label for="loading-place">Miesto nakládky<input id="loading-place" name="loading-place" type="text" required></label>
+    <section class="transport-terms" aria-labelledby="transport-terms-title">
+      <p class="eyebrow">Informácie pre odosielateľov</p>
+      <h2 id="transport-terms-title">Základné podmienky prepravy</h2>
+      <p>Nasledujúce pravidlá vysvetľujú priebeh dopytu; nenahrádzajú oficiálne obchodné podmienky dopravcu.</p>
+      <ul>
+        <li>Vo formulári uveďte typ zásielky, miesta a termíny nakládky a vykládky, počet kusov a kontaktný e-mail. Kalkulačka navyše prenesie hmotnosť a rozmery.</li>
+        <li>Termín vykládky nesmie predchádzať termínu nakládky.</li>
+        <li>Nebezpečný alebo neznámy náklad a neštandardné balenie vyžadujú individuálne posúdenie; kalkulačka ich neschvaľuje na prepravu.</li>
+        <li>Voľba LTL alebo FTL je preferencia. Web nepotvrdzuje dostupnosť, konečnú cenu ani termín prepravy.</li>
+        <li>Odoslanie formulára je dopyt na prepravu, nie potvrdenie jej prijatia dopravcom.</li>
+      </ul>
+    </section>
+    <div class="shipment-layout" id="objednanie-prepravy">
+      <div class="shipment-intro reveal"><p class="eyebrow">Objednanie prepravy</p><h2>Požiadajte o prepravu</h2><p>Formulár odošle dopyt; nejde o potvrdenie prepravy dopravcom.</p><a class="button button-secondary" href="kalkulacka.html">Kalkulačka prepravy</a></div>
+      <form class="shipment-form reveal" id="shipment-form" action="https://formspree.io/f/myewbabr" method="POST" novalidate data-calculator-prefilled="false">
+        <ol class="calculator-steps calculator-steps-three" id="order-step-indicator" aria-label="Postup objednávky" hidden>
+          <li>1. Parametre zásielky</li>
+          <li>2. Výsledok výpočtu</li>
+          <li class="is-current" aria-current="step">3. Dokončenie objednávky</li>
+        </ol>
+        <section class="calculator-order-summary" id="calculator-order-summary" hidden aria-labelledby="calculator-order-summary-title">
+          <div class="order-summary-heading">
+            <h3 id="calculator-order-summary-title" tabindex="-1">Údaje o preprave</h3>
+            <a class="button button-secondary" href="kalkulacka.html#calculator-form" id="calculator-edit-link">Upraviť parametre</a>
+          </div>
+          <dl>
+            <div><dt>Mesto nakládky</dt><dd data-order-summary="origin"></dd></div>
+            <div><dt>Mesto vykládky</dt><dd data-order-summary="destination"></dd></div>
+            <div><dt>Počet kusov</dt><dd data-order-summary="pieces"></dd></div>
+            <div><dt>Celková hmotnosť</dt><dd data-order-summary="weight"></dd></div>
+            <div><dt>Celkový objem</dt><dd data-order-summary="volume"></dd></div>
+            <div><dt>Rozmery jedného kusa</dt><dd data-order-summary="dimensions"></dd></div>
+            <div><dt>Balenie</dt><dd data-order-summary="packaging"></dd></div>
+            <div><dt>Preferovaný typ prepravy</dt><dd data-order-summary="transport"></dd></div>
+            <div><dt>Orientačná cestná vzdialenosť</dt><dd data-order-summary="distance"></dd></div>
+            <div><dt>Orientačná cena</dt><dd data-order-summary="price"></dd></div>
+            <div><dt>Nebezpečný náklad</dt><dd data-order-summary="hazard"></dd></div>
+          </dl>
+          <p class="order-summary-help">Parametre zásielky sú predvyplnené. Skontrolujte ich a doplňte údaje potrebné na objednávku.</p>
+          <p data-order-summary="assessment" hidden></p>
+        </section>
+        <div class="shipment-completion-heading"><h3>Doplnenie objednávky</h3><p>Pri priamom objednávaní vyplňte všetky povinné údaje; údaje z kalkulačky sa predvyplnia.</p></div>
+        <label for="shipment-type">Typ zásielky<select id="shipment-type" name="type" required><option value="">Vyberte typ</option><option>Paleta</option><option>Krabica</option><option>Prepravka / box</option><option>Debna</option><option>Big bag</option><option>Sud / kanister</option><option>Bez obalu / voľný náklad</option><option>Iné</option><option>Kontajner</option></select></label>
+        <label class="shipment-prefilled-field" for="loading-place">Miesto nakládky<input id="loading-place" name="loading-place" type="text" required></label>
         <label for="loading-time">Dátum a čas nakládky<input id="loading-time" name="loading-time" type="datetime-local" required></label>
-        <label for="delivery-place">Miesto vykládky<input id="delivery-place" name="delivery-place" type="text" required></label>
+        <label class="shipment-prefilled-field" for="delivery-place">Miesto vykládky<input id="delivery-place" name="delivery-place" type="text" required></label>
         <label for="delivery-time">Dátum a čas vykládky<input id="delivery-time" name="delivery-time" type="datetime-local" required></label>
-        <label for="pieces">Počet kusov<input id="pieces" name="pieces" type="number" min="1" step="1" required></label>
+        <label class="shipment-prefilled-field" for="pieces">Počet kusov<input id="pieces" name="pieces" type="number" min="1" step="1" required></label>
+        <label for="company-name">Názov firmy<input id="company-name" name="company" type="text" autocomplete="organization" maxlength="200"></label>
+        <label for="contact-email">Kontaktný e-mail<input id="contact-email" name="email" type="email" autocomplete="email" required></label>
+        <p class="form-message company-prefill-message" id="company-prefill-message" role="status" hidden></p>
+        <input type="hidden" name="calculator_origin" id="calculator-order-origin">
+        <input type="hidden" name="calculator_destination" id="calculator-order-destination">
+        <input type="hidden" name="calculator_total_weight_kg" id="calculator-order-weight">
+        <input type="hidden" name="calculator_total_volume_m3" id="calculator-order-volume">
+        <input type="hidden" name="calculator_piece_dimensions_cm" id="calculator-order-dimensions">
+        <input type="hidden" name="calculator_packaging" id="calculator-order-packaging">
+        <input type="hidden" name="calculator_packaging_other" id="calculator-order-packaging-other">
+        <input type="hidden" name="calculator_preferred_transport" id="calculator-order-transport">
+        <input type="hidden" name="calculator_road_distance_km" id="calculator-order-distance">
+        <input type="hidden" name="calculator_estimated_price" id="calculator-order-price">
+        <input type="hidden" name="calculator_hazardous_cargo" id="calculator-order-hazard">
+        <p class="form-privacy">Údaje z formulára odošleme službe Formspree na vybavenie dopytu. Názov firmy a e-mail z uloženého profilu sa predvyplnia; e-mail sa do konceptu objednávky neukladá. Formspree môže údaje spracúvať v USA a ďalších krajinách. <a href="ochrana-udajov.html">Informácie o spracúvaní údajov</a> · <a href="https://formspree.io/legal/privacy-policy/" target="_blank" rel="noopener noreferrer">Zásady ochrany súkromia Formspree</a>. Neuvádzajte citlivé údaje.</p>
         <div class="form-actions"><button class="button button-primary" type="submit">Odoslať</button></div>
-        <p class="form-message" id="shipment-message" role="status"></p>
+        <p class="form-message" id="shipment-message" role="status" tabindex="-1"></p>
       </form>
     </div>
   </div></section></main>
-  <footer class="site-footer"><div class="page-width footer-inner"><a class="footer-brand" href="index.html">No Limit Logistics</a><p>Školský prototyp · iba testovacie údaje</p><a class="back-to-top" href="#main">Naspäť hore ↑</a></div></footer>
+  <footer class="site-footer" data-shared-footer><div class="page-width footer-inner"><a class="footer-brand" href="index.html">No Limit Logistics</a><a href="kalkulacka.html">Kalkulačka prepravy</a><a class="back-to-top" href="#main">Naspäť hore ↑</a></div></footer>
+  <script src="footer.js" defer></script>
 </body>
 </html>

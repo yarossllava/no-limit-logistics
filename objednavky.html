@@ -9,17 +9,32 @@
 <nav class="primary-nav" id="primary-navigation" aria-label="Hlavná navigácia"><a href="index.html">Sledovanie zásielky</a><a href="sluzby.html">Služby a preprava</a><a class="is-active" href="objednavky.html" aria-current="page">Môj No Limit</a></nav>
 </div></header>
 <div class="client-subnav" aria-label="Podsekcie klientskej zóny"><div class="client-subnav-inner"><a class="is-active" href="objednavky.html" aria-current="page">Objednávky</a><a href="sklad.html">Sklad</a><a href="vratky.html">Vratky</a><a href="prepravy.html">Prepravy</a><a href="ucet.html">Účet</a><a href="moje-no-limit.html" id="logout-link">Odhlásiť sa</a></div></div>
-<div class="prototype-note"><p>Školský testovací prototyp · údaje a odoslania nie sú spojené so skutočnými systémami.</p></div>
 <main id="main"><section class="content-section"><div class="page-width">
 <article class="data-card reveal">
 <div class="panel-heading"><div><h1>Objednávky</h1></div><a class="button button-primary" href="sluzby.html">Objednať prepravu <span aria-hidden="true">→</span></a></div>
 <div class="filter-tools"><label for="order-search">Vyhľadať podľa čísla<input id="order-search" type="search" placeholder="Napr. TEST-OBJ-001"></label><label for="order-filter">Filter podľa stavu<select id="order-filter"><option value="all">Všetky</option><option value="Prijatá">Prijatá</option><option value="V preprave">V preprave</option><option value="Doručená">Doručená</option></select></label></div>
-<div class="table-wrap"><table><thead><tr><th>Číslo objednávky</th><th>Dátum objednávky</th><th>Stav</th><th>Poznámka</th></tr></thead><tbody id="orders-body">
-<tr data-status="Prijatá"><td>TEST-OBJ-001</td><td>20. 11. 2026</td><td><span class="badge">Prijatá</span></td><td>Bez problému</td></tr>
-<tr data-status="V preprave"><td>TEST-OBJ-002</td><td>19. 11. 2026</td><td><span class="badge badge-status">V preprave</span></td><td class="problem">Označený problém</td></tr>
-<tr data-status="Doručená"><td>TEST-OBJ-003</td><td>18. 11. 2026</td><td><span class="badge badge-soft">Doručená</span></td><td>Bez problému</td></tr>
+<div class="table-wrap"><table><thead><tr><th>Číslo objednávky</th><th>Dátum objednávky</th><th>Stav</th><th>Poznámka</th><th>Detail</th></tr></thead><tbody id="orders-body">
+<tr data-status="Prijatá">
+<td>TEST-OBJ-001</td><td>20. 11. 2026</td><td><span class="badge">Prijatá</span></td><td>Bez problému</td>
+<td><details class="order-detail"><summary aria-label="Zobraziť detail objednávky TEST-OBJ-001">Zobraziť</summary><dl class="order-detail-fields">
+<div><dt>Prepravovaný tovar</dt><dd>Ochranný obal</dd></div><div><dt>Typ zásielky</dt><dd>Paleta</dd></div><div><dt>Počet kusov</dt><dd>12</dd></div><div><dt>Nakládka</dt><dd>Bratislava · 9. 12. 2026, 09:00</dd></div><div><dt>Vykládka</dt><dd>Žilina · 10. 12. 2026, 14:30</dd></div>
+</dl></details></td>
+</tr>
+<tr data-status="V preprave">
+<td>TEST-OBJ-002</td><td>19. 11. 2026</td><td><span class="badge badge-status">V preprave</span></td><td class="problem">Označený problém</td>
+<td><details class="order-detail"><summary aria-label="Zobraziť detail objednávky TEST-OBJ-002">Zobraziť</summary><dl class="order-detail-fields">
+<div><dt>Prepravovaný tovar</dt><dd>Krabica</dd></div><div><dt>Typ zásielky</dt><dd>Krabica</dd></div><div><dt>Počet kusov</dt><dd>18</dd></div><div><dt>Nakládka</dt><dd>Košice · 30. 11. 2026, 08:00</dd></div><div><dt>Predpokladaná vykládka</dt><dd>Bratislava · 14. 12. 2026, 12:00</dd></div>
+</dl></details></td>
+</tr>
+<tr data-status="Doručená">
+<td>TEST-OBJ-003</td><td>18. 11. 2026</td><td><span class="badge badge-soft">Doručená</span></td><td>Bez problému</td>
+<td><details class="order-detail"><summary aria-label="Zobraziť detail objednávky TEST-OBJ-003">Zobraziť</summary><dl class="order-detail-fields">
+<div><dt>Prepravovaný tovar</dt><dd>Papierová páska</dd></div><div><dt>Typ zásielky</dt><dd>Krabica</dd></div><div><dt>Počet kusov</dt><dd>6</dd></div><div><dt>Nakládka</dt><dd>Žilina · 19. 11. 2026, 09:00</dd></div><div><dt>Doručené</dt><dd>Košice · 20. 11. 2026, 14:30</dd></div>
+</dl></details></td>
+</tr>
 </tbody></table></div>
 </article>
 </div></section></main>
-<footer class="site-footer"><div class="page-width footer-inner"><a class="footer-brand" href="index.html">No Limit Logistics</a><p>Školský prototyp · iba testovacie údaje</p><a class="back-to-top" href="#main">Naspäť hore ↑</a></div></footer>
+<footer class="site-footer" data-shared-footer><div class="page-width footer-inner"><a class="footer-brand" href="index.html">No Limit Logistics</a><a href="kalkulacka.html">Kalkulačka prepravy</a><a class="back-to-top" href="#main">Naspäť hore ↑</a></div></footer>
+<script src="footer.js" defer></script>
 </body></html>

@@ -3,8 +3,26 @@
 <body data-page="client" data-tab="prepravy"><a class="skip-link" href="#main">Preskočiť na obsah</a>
 <header class="site-header"><div class="header-inner"><a class="brand" href="index.html" aria-label="No Limit Logistics - domov"><svg class="brand-symbol" viewBox="0 0 48 48" aria-hidden="true"><path d="M4 14h9M2 21h11M5 28h8"/><path d="M14 15l14-7 14 7v18l-14 7-14-7zM14 15l14 7 14-7M28 22v18M14 24l14 7 14-7"/></svg><span class="brand-name"><strong>No Limit</strong><span>Logistics</span></span></a><button class="menu-toggle" type="button" aria-label="Otvoriť navigačné menu" aria-expanded="false" aria-controls="primary-navigation"><span class="menu-toggle-label">Menu</span><span class="menu-icon" aria-hidden="true"><i></i><i></i><i></i></span></button><nav class="primary-nav" id="primary-navigation" aria-label="Hlavná navigácia"><a href="index.html">Sledovanie zásielky</a><a href="sluzby.html">Služby a preprava</a><a class="is-active" href="objednavky.html" aria-current="page">Môj No Limit</a></nav></div></header>
 <div class="client-subnav" aria-label="Podsekcie klientskej zóny"><div class="client-subnav-inner"><a href="objednavky.html">Objednávky</a><a href="sklad.html">Sklad</a><a href="vratky.html">Vratky</a><a class="is-active" href="prepravy.html" aria-current="page">Prepravy</a><a href="ucet.html">Účet</a><a href="moje-no-limit.html" id="logout-link">Odhlásiť sa</a></div></div>
-<div class="prototype-note"><p>Školský testovací prototyp · údaje a odoslania nie sú spojené so skutočnými systémami.</p></div>
-<main id="main"><section class="content-section"><div class="page-width"><article class="data-card reveal"><div class="panel-heading"><div><h1>Prepravy</h1></div></div><div class="shipment-alert">
-<div><span>Číslo prepravy</span><strong>TEST-PRE-001</strong></div><div><span>Predpokladané doručenie</span><strong>25. 11. 2026</strong></div><span class="badge badge-status">V preprave</span>
-</div><p><strong>Mešká jeden pracovný deň.</strong></p></article></div></section></main>
-<footer class="site-footer"><div class="page-width footer-inner"><a class="footer-brand" href="index.html">No Limit Logistics</a><p>Školský prototyp · iba testovacie údaje</p><a class="back-to-top" href="#main">Naspäť hore ↑</a></div></footer></body></html>
+<main id="main"><section class="content-section"><div class="page-width"><article class="data-card reveal">
+<div class="panel-heading"><div><h1>Prehľad prepráv</h1><p>Stavy, termíny a kontakty k vašim prepravám.</p></div></div>
+<div class="transport-card-grid">
+<article class="transport-card">
+<div class="transport-card-heading"><div><span class="transport-number">Číslo prepravy</span><h2>TEST-PRE-001</h2></div><span class="badge badge-status">V preprave</span></div>
+<dl class="transport-details"><div><dt>Aktuálna poloha</dt><dd>Sklad – Bratislava</dd></div><div><dt>Pôvodný termín</dt><dd><time datetime="2026-12-11">11. 12. 2026</time></dd></div><div><dt>Aktualizovaný termín doručenia</dt><dd><time datetime="2026-12-14">14. 12. 2026</time></dd></div></dl>
+<p class="transport-delay"><strong>Meškanie:</strong> jeden pracovný deň oproti pôvodnému termínu.</p>
+<div class="transport-contact"><h3>Zodpovedná osoba</h3><p>Koordinátor prepravy TEST-PRE-001</p><p><a href="mailto:preprava.001@example.test">preprava.001@example.test</a></p><span class="illustrative-contact">Ilustračný kontakt</span></div>
+</article>
+<article class="transport-card">
+<div class="transport-card-heading"><div><span class="transport-number">Číslo prepravy</span><h2>TEST-PRE-002</h2></div><span class="badge badge-status">Prijatá</span></div>
+<dl class="transport-details"><div><dt>Aktuálna poloha</dt><dd>Sklad – Košice</dd></div><div><dt>Predpokladané doručenie</dt><dd><time datetime="2026-12-18">18. 12. 2026</time></dd></div></dl>
+<p class="transport-delay transport-on-time">Bez hláseného meškania.</p>
+<div class="transport-contact"><h3>Zodpovedná osoba</h3><p>Koordinátor prepravy TEST-PRE-002</p><p><a href="mailto:preprava.002@example.test">preprava.002@example.test</a></p><span class="illustrative-contact">Ilustračný kontakt</span></div>
+</article>
+<article class="transport-card">
+<div class="transport-card-heading"><div><span class="transport-number">Číslo prepravy</span><h2>TEST-PRE-003</h2></div><span class="badge badge-status">V preprave</span></div>
+<dl class="transport-details"><div><dt>Aktuálna poloha</dt><dd>Sklad – Žilina</dd></div><div><dt>Predpokladané doručenie</dt><dd><time datetime="2026-12-10">10. 12. 2026</time></dd></div></dl>
+<p class="transport-delay transport-on-time">Bez hláseného meškania.</p>
+<div class="transport-contact"><h3>Zodpovedná osoba</h3><p>Koordinátor prepravy TEST-PRE-003</p><p><a href="mailto:preprava.003@example.test">preprava.003@example.test</a></p><span class="illustrative-contact">Ilustračný kontakt</span></div>
+</article>
+</div></article></div></section></main>
+<footer class="site-footer" data-shared-footer><div class="page-width footer-inner"><a class="footer-brand" href="index.html">No Limit Logistics</a><a href="kalkulacka.html">Kalkulačka prepravy</a><a class="back-to-top" href="#main">Naspäť hore ↑</a></div></footer><script src="footer.js" defer></script></body></html>
