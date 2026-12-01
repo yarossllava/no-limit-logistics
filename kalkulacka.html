@@ -42,6 +42,14 @@
           <div><h1>Kalkulačka prepravy</h1></div>
           <p>Vypočítajte objem, cestnú vzdialenosť a orientačnú cenu podľa ilustračných taríf.</p>
         </div>
+        <nav class="calculator-choice-grid" aria-label="Možnosti prepravy">
+          <a class="calculator-choice-card is-current" href="kalkulacka.html" aria-current="page">
+            <span><span class="eyebrow">Aktuálna možnosť</span><strong>Vypočítať cenu prepravy</strong></span>
+          </a>
+          <a class="calculator-choice-card" href="sluzby.html#objednanie-prepravy">
+            <span><span class="eyebrow">Priamo k dopytu</span><strong>Objednať prepravu</strong></span>
+          </a>
+        </nav>
 
         <div class="calculator-layout">
           <div class="calculator-workspace">
@@ -54,13 +62,11 @@
                 <h2 id="calculator-fields-title" tabindex="-1">Parametre zásielky</h2>
                 <div class="calculator-fields">
                   <label for="calculator-origin">Mesto nakládky
-                    <input id="calculator-origin" name="origin" type="text" list="calculator-origin-options" autocomplete="off" aria-describedby="calculator-origin-error" required>
-                    <datalist id="calculator-origin-options"></datalist>
+                    <input id="calculator-origin" name="origin" type="text" data-location-autocomplete="address" placeholder="Mesto alebo adresa" autocomplete="off" aria-describedby="calculator-origin-error" required>
                     <span class="calculator-field-error" id="calculator-origin-error"></span>
                   </label>
                   <label for="calculator-destination">Mesto vykládky
-                    <input id="calculator-destination" name="destination" type="text" list="calculator-destination-options" autocomplete="off" aria-describedby="calculator-destination-error" required>
-                    <datalist id="calculator-destination-options"></datalist>
+                    <input id="calculator-destination" name="destination" type="text" data-location-autocomplete="address" placeholder="Mesto alebo adresa" autocomplete="off" aria-describedby="calculator-destination-error" required>
                     <span class="calculator-field-error" id="calculator-destination-error"></span>
                   </label>
                   <p class="calculator-route-status" id="calculator-route-status" role="status" aria-live="polite">Zadajte mestá a vyberte ich z návrhov pre orientačnú vzdialenosť.</p>
@@ -124,14 +130,14 @@
                 </div>
                 <details class="calculator-api-details">
                   <summary>Ako funguje výpočet?</summary>
-                  <p>Objem je vypočítaný z počtu kusov a rozmerov. Návrhy miest poskytuje Open-Meteo a cestnú vzdialenosť sa kalkulačka pokúsi získať cez OSRM; táto vzdialenosť je orientačná a nezohľadňuje aktuálnu dopravu. Ak externá služba nie je dostupná, údaje zásielky a výpočet objemu zostanú použiteľné. Názvy miest sa pri vyhľadávaní posielajú službe Open-Meteo. Jej bezplatný plán je určený na nekomerčné použitie.</p>
+                  <p>Objem je vypočítaný z počtu kusov a rozmerov. Návrhy miest a adries poskytuje Photon; cestnú vzdialenosť sa kalkulačka pokúsi získať cez OSRM. Vzdialenosť je orientačná a nezohľadňuje aktuálnu dopravu. Ak externá služba nie je dostupná, údaje zásielky a výpočet objemu zostanú použiteľné. Pri vyhľadávaní sa Photon odošle zadaný text; OSRM dostane súradnice vybraných miest.</p>
                 </details>
                 <details class="calculator-api-details">
                   <summary>Ilustračné tarify</summary>
                   <p>LTL: základ 30 €, 0,60 €/km, 12 €/m³ a 0,03 €/kg; minimálne 50 €. FTL: základ 110 €, 1,15 €/km, 5 €/m³ a 0,01 €/kg; minimálne 180 €. Výsledok je orientačný, bez DPH a príplatkov, nie je cenovou ponukou. Nebezpečný alebo neznámy náklad vyžaduje individuálne nacenenie.</p>
                 </details>
                 <p class="calculator-api-note">
-                  <a href="https://open-meteo.com/en/terms" target="_blank" rel="noopener noreferrer">Open-Meteo – podmienky</a> ·
+                  <a href="https://photon.komoot.io/" target="_blank" rel="noopener noreferrer">Photon – geokódovanie</a> ·
                   <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors (ODbL)</a> ·
                   <a href="https://project-osrm.org/" target="_blank" rel="noopener noreferrer">OSRM</a>
                 </p>

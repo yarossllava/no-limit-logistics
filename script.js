@@ -27,6 +27,523 @@ if (menuButton && navigation) {
   });
 }
 
+const orderDisclosure = document.querySelector("#objednanie-prepravy");
+const calculatorDisclosure = document.querySelector("#calculator-disclosure");
+
+function syncTransportDisclosures() {
+  const shouldOpenOrder = window.location.hash === "#objednanie-prepravy" ||
+    new URLSearchParams(window.location.search).get("fromCalculator") === "1";
+  if (orderDisclosure && shouldOpenOrder) {
+    orderDisclosure.open = true;
+  }
+  if (window.location.hash === "#calculator-disclosure" && calculatorDisclosure) {
+    calculatorDisclosure.open = true;
+  }
+}
+
+syncTransportDisclosures();
+window.addEventListener("hashchange", syncTransportDisclosures);
+
+const reviewsCarousel = document.querySelector("#reviews-carousel");
+const reviewsPosition = document.querySelector("#reviews-position");
+const reviewsPositionFill = reviewsPosition?.querySelector("span");
+const reviewsReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+if (reviewsCarousel) {
+  const ratings = Array.from(reviewsCarousel.querySelectorAll("[data-rating]"))
+    .map((card) => Number(card.dataset.rating))
+    .filter((rating) => Number.isFinite(rating) && rating >= 1 && rating <= 5);
+  const averageElement = document.querySelector("#reviews-average");
+  const countElement = document.querySelector("#reviews-count");
+  const summaryElement = document.querySelector("#reviews-summary");
+
+  if (ratings.length) {
+    const average = ratings.reduce((total, rating) => total + rating, 0) / ratings.length;
+    const formattedAverage = average.toLocaleString("sk-SK", {
+      minimumFractionDigits: 1,
+      maximumFractionDigits: 1
+    });
+    if (averageElement) averageElement.textContent = formattedAverage;
+    if (countElement) countElement.textContent = ratings.length.toLocaleString("sk-SK");
+    if (summaryElement) {
+      summaryElement.setAttribute(
+        "aria-label",
+        `Priemerné hodnotenie ${formattedAverage} z 5 na základe ${ratings.length} hodnotení`
+      );
+    }
+  }
+
+  const updateReviewsPosition = () => {
+    if (!reviewsPositionFill || !reviewsPosition) return;
+    const maxScroll = reviewsCarousel.scrollWidth - reviewsCarousel.clientWidth;
+    const progress = maxScroll > 0 ? Math.round((reviewsCarousel.scrollLeft / maxScroll) * 100) : 100;
+    reviewsPositionFill.style.width = `${progress}%`;
+    reviewsPosition.setAttribute("aria-valuenow", String(progress));
+  };
+
+  let pointerDirection = 0;
+  let animationFrame = 0;
+  let reviewsPausedByClick = false;
+  let reviewDragStartX = 0;
+  let reviewDragStartScroll = 0;
+  let isReviewDragging = false;
+  const stopReviewsAutoScroll = () => {
+    pointerDirection = 0;
+    if (animationFrame) window.cancelAnimationFrame(animationFrame);
+    animationFrame = 0;
+  };
+
+  const scrollReviewsAtPointer = () => {
+    if (!pointerDirection || reviewsPausedByClick) return;
+    const maxScroll = reviewsCarousel.scrollWidth - reviewsCarousel.clientWidth;
+    const nextPosition = reviewsCarousel.scrollLeft + pointerDirection * 1.5;
+    if (maxScroll <= 0 || nextPosition <= 0 || nextPosition >= maxScroll) {
+      reviewsCarousel.scrollLeft = Math.max(0, Math.min(maxScroll, nextPosition));
+      stopReviewsAutoScroll();
+      return;
+    }
+    reviewsCarousel.scrollLeft = nextPosition;
+    animationFrame = window.requestAnimationFrame(scrollReviewsAtPointer);
+  };
+
+  reviewsCarousel.addEventListener("pointermove", (event) => {
+    if (isReviewDragging && event.pointerType === "mouse") {
+      event.preventDefault();
+      const distance = event.clientX - reviewDragStartX;
+      reviewsCarousel.scrollLeft = reviewDragStartScroll - distance;
+      return;
+    }
+    if (reviewsPausedByClick) {
+      stopReviewsAutoScroll();
+      return;
+    }
+    if (event.pointerType === "touch" || reviewsReducedMotion.matches) {
+      stopReviewsAutoScroll();
+      return;
+    }
+    const bounds = reviewsCarousel.getBoundingClientRect();
+    const edgeSize = bounds.width * 0.2;
+    const nextDirection = event.clientX <= bounds.left + edgeSize
+      ? -1
+      : event.clientX >= bounds.right - edgeSize ? 1 : 0;
+    if (nextDirection === pointerDirection) return;
+    stopReviewsAutoScroll();
+    pointerDirection = nextDirection;
+    if (pointerDirection) animationFrame = window.requestAnimationFrame(scrollReviewsAtPointer);
+  });
+  reviewsCarousel.addEventListener("pointerleave", () => {
+    stopReviewsAutoScroll();
+    isReviewDragging = false;
+    reviewsPausedByClick = false;
+  });
+  reviewsCarousel.addEventListener("pointerdown", (event) => {
+    stopReviewsAutoScroll();
+    reviewsPausedByClick = true;
+    if (event.pointerType === "mouse") {
+      isReviewDragging = true;
+      reviewDragStartX = event.clientX;
+      reviewDragStartScroll = reviewsCarousel.scrollLeft;
+      reviewsCarousel.setPointerCapture?.(event.pointerId);
+    }
+  });
+  reviewsCarousel.addEventListener("pointerup", (event) => {
+    if (event.pointerType === "mouse") isReviewDragging = false;
+  });
+  reviewsCarousel.addEventListener("pointercancel", () => {
+    isReviewDragging = false;
+  });
+  reviewsCarousel.querySelectorAll(".review-card").forEach((card) => {
+    card.addEventListener("click", () => {
+      reviewsPausedByClick = true;
+      stopReviewsAutoScroll();
+    });
+  });
+  reviewsCarousel.addEventListener("scroll", updateReviewsPosition, { passive: true });
+  reviewsCarousel.addEventListener("keydown", (event) => {
+    if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+    event.preventDefault();
+    reviewsCarousel.scrollBy({
+      left: (event.key === "ArrowRight" ? 1 : -1) * Math.max(120, reviewsCarousel.clientWidth * 0.8),
+      behavior: reviewsReducedMotion.matches ? "auto" : "smooth"
+    });
+  });
+  window.addEventListener("resize", updateReviewsPosition);
+  updateReviewsPosition();
+}
+
+function normalizeLocationText(value) {
+  return String(value)
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .trim();
+}
+
+const companyLocationSuggestions = [
+  {
+    label: "Senecká cesta 2/A, 900 28 Ivanka pri Dunaji, Slovensko",
+    latitude: 48.1890932,
+    longitude: 17.2262322
+  },
+  {
+    label: "SNP 170, 013 24 Strečno, Slovensko",
+    latitude: 49.1849395,
+    longitude: 18.8545447
+  },
+  {
+    label: "Zvolenská cesta 23, 974 05 Banská Bystrica, Slovensko",
+    latitude: 48.7072288,
+    longitude: 19.1396832
+  },
+  {
+    label: "Andreja Kvasa 1678/3, 040 17 Košice, Slovensko",
+    latitude: 48.675357,
+    longitude: 21.225941
+  }
+];
+
+const supportedEuropeanCountryCodes = new Set([
+  "AL", "AD", "AT", "BY", "BE", "BA", "BG", "HR", "CY", "CZ", "DK", "EE",
+  "FI", "FR", "DE", "GR", "HU", "IS", "IE", "IT", "LV", "LI", "LT", "LU",
+  "MT", "MD", "MC", "ME", "NL", "MK", "NO", "PL", "PT", "RO", "SM", "RS",
+  "SK", "SI", "ES", "SE", "CH", "UA", "GB", "VA", "XK", "GE", "AM", "AZ", "TR"
+]);
+
+const placeKinds = new Set([
+  "city", "town", "village", "hamlet", "suburb", "quarter", "neighbourhood",
+  "locality", "municipality", "isolated_dwelling"
+]);
+
+function isSupportedEuropeanFeature(feature) {
+  const code = String(feature?.properties?.countrycode || "").toUpperCase();
+  return code !== "RU" && supportedEuropeanCountryCodes.has(code);
+}
+
+function formatPhotonFeature(feature) {
+  const properties = feature.properties;
+  const parts = [];
+  const add = (value) => {
+    if (typeof value !== "string" || !value.trim()) return;
+    const text = value.trim();
+    if (!parts.some((part) => normalizeLocationText(part) === normalizeLocationText(text))) {
+      parts.push(text);
+    }
+  };
+  const settlement = properties.city || properties.town || properties.village;
+  const hasStreet = Boolean(properties.street);
+  if (hasStreet) {
+    add(properties.housenumber
+      ? `${properties.street} ${properties.housenumber}`
+      : properties.street);
+    if (properties.postcode && settlement) add(`${properties.postcode} ${settlement}`);
+    else add(properties.postcode);
+  } else {
+    add(properties.name || (properties.housenumber ? `č. ${properties.housenumber}` : ""));
+    if (properties.postcode) add(properties.postcode);
+    if (settlement) add(settlement);
+  }
+  add(properties.locality);
+  add(properties.district);
+  add(properties.county);
+  add(properties.state);
+  add(properties.country);
+  return parts.join(", ");
+}
+
+function photonFeatureMatchesQuery(feature, query) {
+  const properties = feature.properties;
+  const normalizedQuery = normalizeLocationText(query);
+  const kind = String(properties.osm_value || "").toLowerCase();
+  const isPlace = properties.osm_key === "place" && placeKinds.has(kind);
+  const hasAddress = Boolean(properties.street || properties.housenumber);
+  const isStreet = properties.type === "street" || properties.osm_key === "highway";
+
+  if (isPlace) {
+    const placeText = normalizeLocationText([
+      properties.name,
+      properties.city,
+      properties.town,
+      properties.village,
+      properties.district,
+      properties.county,
+      properties.state
+    ].filter(Boolean).join(" "));
+    return normalizedQuery.split(/\s+/).every((part) => placeText.includes(part));
+  }
+  if (hasAddress) {
+    const addressText = normalizeLocationText([
+      properties.street,
+      properties.housenumber,
+      properties.name,
+      properties.postcode,
+      properties.city,
+      properties.town,
+      properties.village,
+      properties.locality,
+      properties.district,
+      properties.county,
+      properties.state
+    ].filter(Boolean).join(" "));
+    const queryParts = normalizedQuery.split(/\s+/);
+    const queryNumbers = queryParts.filter((part) => /^\d+$/.test(part));
+    const addressNumbers = addressText.match(/\d+/g) || [];
+    const queryWords = queryParts.filter((part) => !/^\d+$/.test(part));
+    return queryWords.every((part) => addressText.includes(part)) &&
+      queryNumbers.every((number) => addressNumbers.includes(number));
+  }
+  if (isStreet) {
+    return normalizeLocationText(properties.name || properties.street).includes(normalizedQuery);
+  }
+  return false;
+}
+
+let locationListId = 0;
+
+function setupLocationAutocomplete(input) {
+  if (!input) return;
+
+  const wrapper = document.createElement("span");
+  wrapper.className = "location-autocomplete";
+  input.before(wrapper);
+  wrapper.append(input);
+
+  const list = document.createElement("div");
+  list.className = "location-suggestions";
+  list.setAttribute("role", "listbox");
+  list.id = `location-suggestions-${++locationListId}`;
+  list.hidden = true;
+  wrapper.append(list);
+  input.setAttribute("role", "combobox");
+  input.setAttribute("aria-autocomplete", "list");
+  input.setAttribute("aria-expanded", "false");
+  input.setAttribute("aria-controls", list.id);
+
+  const status = document.createElement("span");
+  status.className = "location-autocomplete-status";
+  status.setAttribute("role", "status");
+  status.setAttribute("aria-live", "polite");
+  wrapper.append(status);
+
+  if (input.dataset.locationAutocomplete === "address") {
+    const hint = document.createElement("small");
+    hint.className = "location-autocomplete-hint";
+    hint.textContent = "Doplňte ulicu, číslo domu a PSČ; presnú adresu môžete zadať aj ručne.";
+    wrapper.append(hint);
+  }
+
+  let suggestions = [];
+  let activeIndex = -1;
+  let timer = null;
+  let controller = null;
+  let suppressSearch = false;
+
+  function closeSuggestions() {
+    list.replaceChildren();
+    list.hidden = true;
+    activeIndex = -1;
+    input.setAttribute("aria-expanded", "false");
+    input.removeAttribute("aria-activedescendant");
+  }
+
+  function setActive(index) {
+    activeIndex = index;
+    Array.from(list.querySelectorAll("[role=\"option\"]")).forEach((option, optionIndex) => {
+      const active = optionIndex === index;
+      option.classList.toggle("is-active", active);
+      option.setAttribute("aria-selected", String(active));
+    });
+    const activeOption = list.children[index];
+    if (activeOption) input.setAttribute("aria-activedescendant", activeOption.id);
+  }
+
+  function chooseSuggestion(suggestion) {
+    clearTimeout(timer);
+    controller?.abort();
+    input.value = suggestion.label;
+    suppressSearch = true;
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+    input.dispatchEvent(new Event("change", { bubbles: true }));
+    input.dispatchEvent(new CustomEvent("locationselected", {
+      bubbles: true,
+      detail: suggestion
+    }));
+    closeSuggestions();
+    status.textContent = `${suggestion.label} bolo vybrané.`;
+  }
+
+  function renderSuggestions(results) {
+    list.replaceChildren();
+    suggestions = results;
+    activeIndex = -1;
+    if (!suggestions.length) {
+      list.hidden = true;
+      input.setAttribute("aria-expanded", "false");
+      status.textContent = "Pre zadaný názov sa nenašiel návrh. Adresu môžete doplniť ručne.";
+      return;
+    }
+
+    suggestions.forEach((suggestion, index) => {
+      const option = document.createElement("button");
+      option.type = "button";
+      option.className = "location-suggestion";
+      option.id = `${list.id}-option-${index}`;
+      option.setAttribute("role", "option");
+      option.setAttribute("aria-selected", "false");
+      option.textContent = suggestion.label;
+      option.addEventListener("mousedown", (event) => event.preventDefault());
+      option.addEventListener("click", () => chooseSuggestion(suggestion));
+      option.addEventListener("mouseenter", () => setActive(index));
+      list.append(option);
+    });
+    list.hidden = false;
+    input.setAttribute("aria-expanded", "true");
+    status.textContent = `${suggestions.length} návrhov miest alebo adres.`;
+  }
+
+  async function searchLocations(query) {
+    controller?.abort();
+    controller = new AbortController();
+    const companyMatches = companyLocationSuggestions
+      .filter((location) => normalizeLocationText(location.label).includes(normalizeLocationText(query)))
+      .map((location) => ({ ...location, source: "company", countrycode: "SK", exact: false }));
+    if (companyMatches.length) {
+      renderSuggestions(companyMatches);
+      status.textContent = `${companyMatches.length} lokalít spoločnosti; načítavam ďalšie návrhy…`;
+    } else {
+      status.textContent = "Vyhľadávam adresy a mestá…";
+    }
+    const url = new URL("https://photon.komoot.io/api/");
+    url.search = new URLSearchParams({
+      q: query,
+      limit: "30",
+      lat: "48.7",
+      lon: "19.7"
+    }).toString();
+
+    try {
+      const response = await fetch(url, {
+        signal: controller.signal,
+        headers: { Accept: "application/json" }
+      });
+      if (!response.ok) throw new Error(`Geokódovanie vrátilo HTTP ${response.status}.`);
+      const data = await response.json();
+      const features = (Array.isArray(data.features) ? data.features : [])
+        .filter((feature) =>
+          isSupportedEuropeanFeature(feature) &&
+          photonFeatureMatchesQuery(feature, query) &&
+          Array.isArray(feature.geometry?.coordinates) &&
+          feature.geometry.coordinates.length >= 2 &&
+          feature.geometry.coordinates.every(Number.isFinite)
+        )
+        .map((feature, index) => {
+          const properties = feature.properties;
+          const [longitude, latitude] = feature.geometry.coordinates;
+          const duplicateCompany = companyLocationSuggestions.some((location) =>
+            Math.hypot(
+              location.latitude - latitude,
+              (location.longitude - longitude) * Math.cos(latitude * Math.PI / 180)
+            ) < 0.0004
+          );
+          return {
+            label: formatPhotonFeature(feature),
+            latitude,
+            longitude,
+            source: "geocoder",
+            countrycode: String(properties.countrycode).toUpperCase(),
+            exact: normalizeLocationText(properties.name || properties.street) === normalizeLocationText(query),
+            index,
+            duplicateCompany
+          };
+        })
+        .filter((result) => result.label && !result.duplicateCompany);
+      const results = [...companyMatches, ...features];
+
+      results.sort((first, second) => {
+        const firstGroup = first.source === "company" ? 0 : first.countrycode === "SK" ? 1 : 2;
+        const secondGroup = second.source === "company" ? 0 : second.countrycode === "SK" ? 1 : 2;
+        if (firstGroup !== secondGroup) return firstGroup - secondGroup;
+        if (Boolean(first.exact) !== Boolean(second.exact)) return Number(second.exact) - Number(first.exact);
+        if (first.source === "company") return 0;
+        return first.index - second.index;
+      });
+
+      const seen = new Set();
+      const uniqueResults = results.filter((result) => {
+        const key = normalizeLocationText(result.label);
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      });
+      renderSuggestions(uniqueResults);
+    } catch (error) {
+      if (error.name === "AbortError") return;
+      closeSuggestions();
+      status.textContent = "Návrhy sa nepodarilo načítať. Názov môžete doplniť ručne.";
+    }
+  }
+
+  input.addEventListener("input", () => {
+    clearTimeout(timer);
+    controller?.abort();
+    if (suppressSearch) {
+      suppressSearch = false;
+      closeSuggestions();
+      return;
+    }
+    const query = input.value.trim();
+    if (query.length < 2) {
+      controller?.abort();
+      closeSuggestions();
+      status.textContent = "";
+      return;
+    }
+    status.textContent = "Vyhľadávam adresy a mestá…";
+    timer = setTimeout(() => searchLocations(query), 120);
+  });
+
+  input.addEventListener("locationreset", () => {
+    clearTimeout(timer);
+    controller?.abort();
+    closeSuggestions();
+    status.textContent = "";
+  });
+
+  input.addEventListener("keydown", (event) => {
+    if (list.hidden) {
+      if (event.key === "Escape") {
+        controller?.abort();
+        closeSuggestions();
+      }
+      return;
+    }
+    const options = Array.from(list.querySelectorAll("[role=\"option\"]"));
+    if (event.key === "ArrowDown") {
+      event.preventDefault();
+      setActive(Math.min(activeIndex + 1, options.length - 1));
+    } else if (event.key === "ArrowUp") {
+      event.preventDefault();
+      setActive(Math.max(activeIndex - 1, 0));
+    } else if (event.key === "Enter" && activeIndex >= 0) {
+      event.preventDefault();
+      chooseSuggestion(suggestions[activeIndex]);
+    } else if (event.key === "Escape") {
+      event.preventDefault();
+      controller?.abort();
+      closeSuggestions();
+    }
+  });
+
+  input.addEventListener("blur", () => {
+    setTimeout(() => {
+      controller?.abort();
+      closeSuggestions();
+    }, 120);
+  });
+}
+
+window.NoLimitLocationSearch = Object.freeze({ setup: setupLocationAutocomplete });
+document.querySelectorAll("[data-location-autocomplete]").forEach(setupLocationAutocomplete);
+
 document.querySelectorAll(".password-toggle").forEach((button) => {
   button.addEventListener("click", () => {
     const input = button.parentElement.querySelector("input");
@@ -635,6 +1152,8 @@ if (shipmentForm) {
           companyInput.value = profile.company;
           emailInput.value = profile.email;
         }
+        companyInput.dataset.profilePrefill = profile.company;
+        emailInput.dataset.profilePrefill = profile.email;
       }
     } catch {
       profilePrefillMessage.hidden = false;
@@ -713,11 +1232,21 @@ if (shipmentForm) {
       ];
       const validDistance = transferred.distanceValue === "" ||
         (Number.isFinite(Number(transferred.distanceValue)) && Number(transferred.distanceValue) >= 0);
+      const normalizePlace = (value) => String(value)
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .toLowerCase();
+      const addressMatchesPlace = (address, place) => {
+        if (!address || !place) return false;
+        if (normalizePlace(address) === normalizePlace(place)) return true;
+        const placeName = normalizePlace(place).split(",")[0].trim();
+        return placeName.length >= 2 && normalizePlace(address).includes(placeName);
+      };
       const transferredValid =
         transferred.origin.length > 0 && transferred.origin.length <= 200 &&
         transferred.destination.length > 0 && transferred.destination.length <= 200 &&
-        String(data.get("loading-place") || "").trim() === transferred.origin &&
-        String(data.get("delivery-place") || "").trim() === transferred.destination &&
+        addressMatchesPlace(String(data.get("loading-place") || "").trim(), transferred.origin) &&
+        addressMatchesPlace(String(data.get("delivery-place") || "").trim(), transferred.destination) &&
         Number.isSafeInteger(pieces) &&
         Number.isFinite(transferred.weight) && transferred.weight > 0 &&
         dimensions !== null && [length, width, height].every((value) => Number.isFinite(value) && value > 0) &&

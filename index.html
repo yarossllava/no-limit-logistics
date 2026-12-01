@@ -109,7 +109,7 @@
                 </select>
               </label>
               <label for="delivery-address" class="delivery-address-field" id="delivery-address-label">Adresa doručenia
-                <input id="delivery-address" name="address" type="text" required>
+                <input id="delivery-address" name="address" type="text" data-location-autocomplete="address" autocomplete="street-address" placeholder="Ulica a číslo, PSČ, mesto" required>
               </label>
               <div class="form-actions">
                 <button class="button button-primary" type="submit">Uložiť zmeny</button>
@@ -142,6 +142,78 @@
             <span class="tracking-step-icon" aria-hidden="true"><svg viewBox="0 0 48 48"><circle cx="24" cy="25" r="17"/><path d="M24 15v11l8 5M17 5h14"/></svg></span>
             <p class="eyebrow">03</p><h3>Overte termín doručenia</h3><p>Ak je termín dostupný, nájdete ho spolu s možnosťami úpravy.</p>
           </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="reviews-section" aria-labelledby="reviews-title">
+      <div class="page-width">
+        <div class="reviews-heading-row">
+          <div class="reviews-intro">
+            <h2 id="reviews-title">Dôvera sa buduje každou zásielkou.</h2>
+            <p>Naši zákazníci oceňujú spoľahlivé doručenie, jasnú komunikáciu a prehľad o každom kroku.</p>
+          </div>
+          <div class="reviews-summary" id="reviews-summary">
+            <strong id="reviews-average">4,8</strong>
+            <div class="reviews-summary-detail">
+              <span class="review-stars" aria-hidden="true">★★★★★</span>
+              <span><span id="reviews-count">8</span> hodnotení</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="reviews-carousel" id="reviews-carousel" role="region" aria-label="Skúsenosti zákazníkov" tabindex="0">
+          <article class="review-card" data-rating="5">
+            <p class="review-stars" aria-label="5 z 5 hviezdičiek"><span aria-hidden="true">★★★★★</span></p>
+            <h3>Doručenie bez starostí</h3>
+            <p>Zásielka prišla podľa dohody a vodič nám vopred zavolal. Vykládka prebehla hladko.</p>
+            <p class="review-author">Marek P.</p>
+          </article>
+          <article class="review-card" data-rating="4">
+            <p class="review-stars" aria-label="4 z 5 hviezdičiek"><span aria-hidden="true">★★★★☆</span></p>
+            <h3>Vždy vieme, na čom sme</h3>
+            <p>Komunikácia bola vecná a rýchla. Keď sme potrebovali upraviť čas nakládky, dohodli sme sa bez komplikácií.</p>
+            <p class="review-author">Jana K.</p>
+          </article>
+          <article class="review-card" data-rating="4">
+            <p class="review-stars" aria-label="4 z 5 hviezdičiek"><span aria-hidden="true">★★★★☆</span></p>
+            <h3>Prehľad o zásielke</h3>
+            <p>Sledovanie nám pomohlo naplánovať prevzatie. Aktualizácia polohy prišla s menším oneskorením, no doručenie bolo v poriadku.</p>
+            <p class="review-author">Peter M.</p>
+          </article>
+          <article class="review-card" data-rating="5">
+            <p class="review-stars" aria-label="5 z 5 hviezdičiek"><span aria-hidden="true">★★★★★</span></p>
+            <h3>Dobrá podpora pre e-shop</h3>
+            <p>Pravidelné zásielky odchádzajú načas a pri väčšom objeme objednávok nám tím pomohol nastaviť vhodný postup.</p>
+            <p class="review-author">Lucia B.</p>
+          </article>
+          <article class="review-card" data-rating="5">
+            <p class="review-stars" aria-label="5 z 5 hviezdičiek"><span aria-hidden="true">★★★★★</span></p>
+            <h3>Spoľahlivá spolupráca</h3>
+            <p>Oceňujem, že sa môžeme spoľahnúť na dohodnutý postup aj pri opakovaných prepravách medzi skladmi.</p>
+            <p class="review-author">Tomáš R.</p>
+          </article>
+          <article class="review-card" data-rating="5">
+            <p class="review-stars" aria-label="5 z 5 hviezdičiek"><span aria-hidden="true">★★★★★</span></p>
+            <h3>Ochotný tím v sklade</h3>
+            <p>Tovar bol pripravený a správne označený. Pri špičke sme čakali o čosi dlhšie, ale dostali sme priebežnú informáciu.</p>
+            <p class="review-author">Veronika S.</p>
+          </article>
+          <article class="review-card" data-rating="5">
+            <p class="review-stars" aria-label="5 z 5 hviezdičiek"><span aria-hidden="true">★★★★★</span></p>
+            <h3>Rýchle riešenie zmeny</h3>
+            <p>Po zmene adresy nám potvrdili nový plán a zásielka dorazila na správne miesto. Komunikácia bola príjemná.</p>
+            <p class="review-author">Daniel H.</p>
+          </article>
+          <article class="review-card" data-rating="5">
+            <p class="review-stars" aria-label="5 z 5 hviezdičiek"><span aria-hidden="true">★★★★★</span></p>
+            <h3>Praktické skladovanie</h3>
+            <p>Skladovanie nám uľahčilo expedíciu objednávok. Pri plánovaní sezónneho navýšenia zásob sa oplatí ozvať vopred.</p>
+            <p class="review-author">Zuzana L.</p>
+          </article>
+        </div>
+        <div class="reviews-position" id="reviews-position" role="progressbar" aria-label="Pozícia v recenziách" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+          <span></span>
         </div>
       </div>
     </section>

@@ -1,7 +1,10 @@
 const calculatorForm = document.querySelector("#calculator-form");
 const calculatorOrderForm = document.querySelector("#shipment-form");
-const shipmentDraftKey = "nl-shipment-calculator";
-const orderCompletionKey = "nl-order-completion";
+const shipmentTransferKey = "nl-calculator-order-handoff";
+const fromCalculator = new URLSearchParams(window.location.search).get("fromCalculator") === "1";
+sessionStorage.removeItem("nl-shipment-calculator");
+sessionStorage.removeItem("nl-order-completion");
+if (!fromCalculator) sessionStorage.removeItem(shipmentTransferKey);
 const validPackaging = new Set([
   "Paleta",
   "Kartónová krabica",
@@ -48,17 +51,6 @@ function normalizedShipment(value) {
     hazard,
     roadDistanceKm
   };
-}
-
-function parseStoredObject(key) {
-  try {
-    const stored = sessionStorage.getItem(key);
-    if (!stored) return null;
-    const value = JSON.parse(stored);
-    return value && typeof value === "object" && !Array.isArray(value) ? value : null;
-  } catch {
-    return null;
-  }
 }
 
 const illustrativeTariffs = {
@@ -125,99 +117,12 @@ if (calculatorForm) {
   const editButton = document.querySelector("#calculator-edit");
   const continueButton = document.querySelector("#calculator-continue");
   const cityFields = [
-    { input: originInput, list: document.querySelector("#calculator-origin-options"), locations: new Map() },
-    { input: destinationInput, list: document.querySelector("#calculator-destination-options"), locations: new Map() }
+    { input: originInput, selected: null },
+    { input: destinationInput, selected: null }
   ];
-  const lookupControllers = new Map();
-  const lookupTimers = new Map();
-  const draftMessage = document.querySelector("#calculator-draft-message");
   let routeController;
   let routeRequest = 0;
   let roadDistanceKm = null;
-
-  function restoreCalculatorDraft() {
-    const draft = parseStoredObject(shipmentDraftKey);
-    if (!draft) return;
-    const stringFields = {
-      "#calculator-origin": "origin",
-      "#calculator-destination": "destination",
-      "#calculator-pieces": "pieces",
-      "#calculator-weight": "weightKg",
-      "#calculator-length": "lengthCm",
-      "#calculator-width": "widthCm",
-      "#calculator-height": "heightCm",
-      "#calculator-packaging-other": "packagingOther"
-    };
-    Object.entries(stringFields).forEach(([selector, key]) => {
-      const value = draft[key];
-      if (typeof value === "string" || typeof value === "number") {
-        document.querySelector(selector).value = String(value).slice(0, 200);
-      }
-    });
-    if (validPackaging.has(draft.packaging)) packagingSelect.value = draft.packaging;
-    const isOther = packagingSelect.value === "Iné";
-    packagingOtherField.hidden = !isOther;
-    packagingOtherInput.required = isOther;
-    if (["ltl", "ftl", "unsure"].includes(draft.transport)) {
-      document.querySelector("#calculator-transport").value = draft.transport;
-    }
-    if (["no", "yes", "unknown"].includes(draft.hazard)) {
-      document.querySelector("#calculator-hazard").value = draft.hazard;
-    }
-    cityFields.forEach((field) => {
-      const saved = draft.selectedCities?.[field.input.id];
-      if (saved && saved.name === field.input.value.trim() &&
-          Number.isFinite(saved.latitude) && saved.latitude >= -90 && saved.latitude <= 90 &&
-          Number.isFinite(saved.longitude) && saved.longitude >= -180 && saved.longitude <= 180) {
-        field.selected = {
-          name: saved.name,
-          latitude: saved.latitude,
-          longitude: saved.longitude
-        };
-        field.locations.set(saved.name, field.selected);
-      }
-    });
-    roadDistanceKm = cityFields.every((field) => field.selected) &&
-      Number.isFinite(draft.roadDistanceKm) && draft.roadDistanceKm >= 0
-      ? draft.roadDistanceKm
-      : null;
-    if (roadDistanceKm === null) {
-      routeStatus.textContent = "Údaje sú zachované. Orientačná cestná vzdialenosť nie je dostupná.";
-    } else {
-      routeStatus.textContent = "Zachovaný orientačný výsledok cestnej vzdialenosti.";
-    }
-    updateSummary();
-  }
-
-  function saveCalculatorDraft() {
-    const selectedCities = Object.fromEntries(cityFields.map((field) => [
-      field.input.id,
-      field.selected
-        ? { name: field.selected.name, latitude: field.selected.latitude, longitude: field.selected.longitude }
-        : null
-    ]));
-    const draft = {
-      origin: originInput.value,
-      destination: destinationInput.value,
-      pieces: document.querySelector("#calculator-pieces").value,
-      weightKg: document.querySelector("#calculator-weight").value,
-      lengthCm: document.querySelector("#calculator-length").value,
-      widthCm: document.querySelector("#calculator-width").value,
-      heightCm: document.querySelector("#calculator-height").value,
-      packaging: packagingSelect.value,
-      packagingOther: packagingOtherInput.value,
-      transport: document.querySelector("#calculator-transport").value,
-      hazard: document.querySelector("#calculator-hazard").value,
-      roadDistanceKm,
-      selectedCities
-    };
-    try {
-      sessionStorage.setItem(shipmentDraftKey, JSON.stringify(draft));
-      draftMessage.textContent = "";
-    } catch {
-      draftMessage.textContent = "Údaje sa nepodarilo dočasne zachovať v tejto karte. Pred obnovením stránky ich skopírujte.";
-    }
-  }
 
   function positiveNumber(id) {
     const input = document.querySelector(id);
@@ -306,85 +211,33 @@ if (calculatorForm) {
     sizeWarning.hidden = !unusuallyLarge;
   }
 
-  async function searchCities(field, query) {
-    lookupControllers.get(field.input)?.abort();
-    const controller = new AbortController();
-    lookupControllers.set(field.input, controller);
-    field.locations.clear();
-    field.list.replaceChildren();
-
-    const url = new URL("https://geocoding-api.open-meteo.com/v1/search");
-    url.search = new URLSearchParams({
-      name: query,
-      count: "5",
-      language: "sk",
-      format: "json"
-    }).toString();
-
-    try {
-      const response = await fetch(url, { signal: controller.signal, headers: { Accept: "application/json" } });
-      if (!response.ok) throw new Error(`Geokódovanie vrátilo HTTP ${response.status}.`);
-      const data = await response.json();
-      const results = Array.isArray(data.results) ? data.results : [];
-      results.forEach((result) => {
-        if (!Number.isFinite(result.latitude) || !Number.isFinite(result.longitude) || !result.name) return;
-        const label = [result.name, result.admin1, result.country].filter(Boolean).join(", ");
-        const option = document.createElement("option");
-        option.value = label;
-        field.list.append(option);
-        field.locations.set(label, {
-          name: label,
-          latitude: result.latitude,
-          longitude: result.longitude
-        });
-      });
-
-      if (field.locations.size) {
-        routeStatus.textContent = `Vyberte mesto z návrhov pre pole ${field.input.labels[0].textContent}.`;
-      } else {
-        routeStatus.textContent = "Pre zadaný názov sa mesto nenašlo. Skúste presnejší názov.";
-      }
-    } catch (error) {
-      if (error.name === "AbortError") return;
-      routeStatus.textContent = "Návrhy miest sa nepodarilo načítať. Mesto môžete zadať aj ručne; vzdialenosť nebude dostupná.";
-    }
-  }
-
   function updateSelectedCity(field) {
-    const selected = field.locations.get(field.input.value.trim());
-    if (!selected) {
-      field.selected = undefined;
-      lookupControllers.get(field.input)?.abort();
-      field.locations.clear();
-      field.list.replaceChildren();
-      routeController?.abort();
-      routeController = undefined;
-      routeRequest += 1;
-      roadDistanceKm = null;
-      if (field.input.value.trim().length >= 2) {
-        routeStatus.textContent = "Vyberte mesto z návrhov alebo pokračujte bez výpočtu vzdialenosti.";
-      } else {
-        routeStatus.textContent = "Zadajte mestá a vyberte ich z návrhov pre orientačnú vzdialenosť.";
-      }
-      updateSummary();
-      saveCalculatorDraft();
-      return;
-    }
-    field.selected = selected;
+    field.selected = null;
+    routeController?.abort();
+    routeController = undefined;
+    routeRequest += 1;
+    roadDistanceKm = null;
+    routeStatus.textContent = field.input.value.trim().length >= 2
+      ? "Vyberte mesto alebo adresu z návrhov, prípadne zadajte ju ručne."
+      : "Zadajte mestá a vyberte ich z návrhov pre orientačnú vzdialenosť.";
     updateSummary();
-    saveCalculatorDraft();
-    updateRoadDistance();
   }
 
   cityFields.forEach((field) => {
     field.input.addEventListener("input", () => {
-      updateSelectedCity(field);
-      clearTimeout(lookupTimers.get(field.input));
-      const query = field.input.value.trim();
-      if (field.locations.has(query) || query.length < 2) return;
-      lookupTimers.set(field.input, setTimeout(() => searchCities(field, query), 350));
+      if (field.selected?.name !== field.input.value.trim()) updateSelectedCity(field);
     });
-    field.input.addEventListener("change", () => updateSelectedCity(field));
+    field.input.addEventListener("locationselected", (event) => {
+      const { label, latitude, longitude } = event.detail;
+      if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) {
+        updateSelectedCity(field);
+        routeStatus.textContent = "Vybranej adrese chýbajú overené súradnice; cestnú vzdialenosť nemožno vypočítať.";
+        return;
+      }
+      field.selected = { name: label, latitude, longitude };
+      updateSummary();
+      updateRoadDistance();
+    });
   });
 
   async function updateRoadDistance() {
@@ -394,7 +247,6 @@ if (calculatorForm) {
     roadDistanceKm = null;
     updateSummary();
     if (!origin || !destination) {
-      saveCalculatorDraft();
       return;
     }
 
@@ -424,7 +276,6 @@ if (calculatorForm) {
       routeStatus.textContent = "Cestnú vzdialenosť sa nepodarilo spoľahlivo určiť; kilometre preto neuvádzame.";
     }
     updateSummary();
-    saveCalculatorDraft();
   }
 
   packagingSelect.addEventListener("change", () => {
@@ -433,20 +284,15 @@ if (calculatorForm) {
     packagingOtherInput.required = other;
     if (!other) packagingOtherInput.value = "";
     updateSummary();
-    saveCalculatorDraft();
   });
 
   calculatorForm.addEventListener("input", () => {
     updateSummary();
-    saveCalculatorDraft();
   });
   calculatorForm.addEventListener("change", () => {
     updateSummary();
-    saveCalculatorDraft();
   });
-  restoreCalculatorDraft();
   updateSummary();
-  saveCalculatorDraft();
 
   const fieldsToValidate = [
     { selector: "#calculator-origin", error: "#calculator-origin-error", kind: "text" },
@@ -613,62 +459,70 @@ if (calculatorForm) {
     ]));
 
     try {
-      sessionStorage.setItem(shipmentDraftKey, JSON.stringify(shipment));
-      window.location.href = "sluzby.html?fromCalculator=1#shipment-form";
+      sessionStorage.setItem(shipmentTransferKey, JSON.stringify(shipment));
+      window.top.location.href = "sluzby.html?fromCalculator=1#objednanie-prepravy";
     } catch {
       message.textContent = "Údaje sa nepodarilo pripraviť na prenos do objednávky. Skúste to znova.";
     }
+  });
+
+  window.addEventListener("pagehide", () => {
+    calculatorForm.reset();
+    const showOtherPackaging = packagingSelect.value === "Iné";
+    packagingOtherField.hidden = !showOtherPackaging;
+    packagingOtherInput.required = showOtherPackaging;
+    cityFields.forEach((field) => {
+      field.selected = null;
+      field.input.dispatchEvent(new Event("locationreset"));
+    });
+    routeController?.abort();
+    routeRequest += 1;
+    roadDistanceKm = null;
+    routeStatus.textContent = "Zadajte mestá a vyberte ich z návrhov pre orientačnú vzdialenosť.";
+    updateSummary();
+    clearValidationErrors();
+    inputStep.hidden = false;
+    resultStep.hidden = true;
+    stepOne.classList.add("is-current");
+    stepOne.setAttribute("aria-current", "step");
+    stepTwo.classList.remove("is-current");
+    stepTwo.removeAttribute("aria-current");
+    message.textContent = "";
   });
 }
 
 if (calculatorOrderForm) {
   const summary = document.querySelector("#calculator-order-summary");
   const formMessage = document.querySelector("#shipment-message");
-  const isCalculatorFlow = new URLSearchParams(window.location.search).get("fromCalculator") === "1";
+  const isCalculatorFlow = fromCalculator;
   const completionFields = {
     type: document.querySelector("#shipment-type"),
     loadingPlace: document.querySelector("#loading-place"),
     loadingTime: document.querySelector("#loading-time"),
     deliveryPlace: document.querySelector("#delivery-place"),
     deliveryTime: document.querySelector("#delivery-time"),
-    pieces: document.querySelector("#pieces")
+    pieces: document.querySelector("#pieces"),
+    weight: document.querySelector("#shipment-weight"),
+    length: document.querySelector("#shipment-length"),
+    width: document.querySelector("#shipment-width"),
+    height: document.querySelector("#shipment-height"),
+    transport: document.querySelector("#shipment-transport")
   };
   const numberFormat = new Intl.NumberFormat("sk-SK", { maximumFractionDigits: 3 });
   let shipment;
 
-  function restoreCompletionDraft() {
-    const draft = parseStoredObject(orderCompletionKey);
-    if (!draft) return;
-    if (isCalculatorFlow &&
-        (!shipment || draft.loadingPlace !== shipment.origin ||
-          draft.deliveryPlace !== shipment.destination ||
-          draft.pieces !== String(shipment.pieces))) {
-      return;
-    }
-    Object.entries(completionFields).forEach(([key, input]) => {
-      if (typeof draft[key] === "string" && draft[key].length <= 200) {
-        input.value = draft[key];
-      }
-    });
-  }
-
-  function saveCompletionDraft() {
-    const draft = Object.fromEntries(Object.entries(completionFields).map(([key, input]) => [
-      key,
-      input.value.slice(0, 200)
-    ]));
-    try {
-      sessionStorage.setItem(orderCompletionKey, JSON.stringify(draft));
-    } catch {
-      formMessage.textContent = "Doplnené údaje sa nepodarilo dočasne zachovať v tejto karte.";
-      formMessage.classList.remove("is-success");
-    }
-  }
-
+  let transfer = null;
   if (isCalculatorFlow) {
-    shipment = normalizedShipment(parseStoredObject(shipmentDraftKey));
+    try {
+      transfer = JSON.parse(sessionStorage.getItem(shipmentTransferKey));
+    } catch {
+      transfer = null;
+    }
+    sessionStorage.removeItem(shipmentTransferKey);
+    shipment = normalizedShipment(transfer);
+  } else {
+    sessionStorage.removeItem(shipmentTransferKey);
   }
-  restoreCompletionDraft();
 
   if (isCalculatorFlow) {
     if (!shipment) {
@@ -742,9 +596,13 @@ if (calculatorOrderForm) {
       completionFields.loadingPlace.value = shipment.origin;
       completionFields.deliveryPlace.value = shipment.destination;
       completionFields.pieces.value = String(shipment.pieces);
-      document.querySelectorAll(".shipment-prefilled-field").forEach((field) => {
-        field.hidden = true;
-      });
+      completionFields.weight.value = String(shipment.weightKg);
+      completionFields.length.value = String(shipment.lengthCm);
+      completionFields.width.value = String(shipment.widthCm);
+      completionFields.height.value = String(shipment.heightCm);
+      completionFields.transport.value = shipment.transport;
+      const piecesField = document.querySelector(".shipment-prefilled-field");
+      if (piecesField) piecesField.hidden = true;
       calculatorOrderForm.dataset.calculatorPrefilled = "true";
       summary.hidden = false;
       document.querySelector("#order-step-indicator").hidden = false;
@@ -752,6 +610,27 @@ if (calculatorOrderForm) {
     }
   }
 
-  calculatorOrderForm.addEventListener("input", saveCompletionDraft);
-  calculatorOrderForm.addEventListener("change", saveCompletionDraft);
+  window.addEventListener("pagehide", () => {
+    const companyInput = calculatorOrderForm.querySelector("#company-name");
+    const emailInput = calculatorOrderForm.querySelector("#contact-email");
+    const company = companyInput?.dataset.profilePrefill || "";
+    const email = emailInput?.dataset.profilePrefill || "";
+    calculatorOrderForm.reset();
+    if (companyInput) companyInput.value = company;
+    if (emailInput) emailInput.value = email;
+    calculatorOrderForm.dataset.calculatorPrefilled = "false";
+    const piecesField = calculatorOrderForm.querySelector(".shipment-prefilled-field");
+    if (piecesField) piecesField.hidden = false;
+    calculatorOrderForm.querySelectorAll("[data-location-autocomplete]").forEach((input) => {
+      input.dispatchEvent(new Event("locationreset"));
+    });
+    if (summary) summary.hidden = true;
+    const stepIndicator = document.querySelector("#order-step-indicator");
+    const message = document.querySelector("#shipment-message");
+    if (stepIndicator) stepIndicator.hidden = true;
+    if (message) {
+      message.textContent = "";
+      message.classList.remove("is-success");
+    }
+  });
 }
