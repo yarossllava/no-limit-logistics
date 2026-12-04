@@ -129,6 +129,7 @@ if (sharedFooter) {
   const tileLayer = map?.querySelector(".map-tiles");
   const locationName = document.querySelector("#location-name");
   const locationAddress = document.querySelector("#location-address");
+  let locationsDialogScrollY = null;
   const tileSize = 256;
   const minZoom = 5;
   const maxZoom = 18;
@@ -154,6 +155,7 @@ if (sharedFooter) {
 
   function openLocationsDialog() {
     if (!locationsDialog || locationsDialog.open) return;
+    locationsDialogScrollY = window.scrollY;
     locationsDialog.showModal();
     locationsOpenButton?.setAttribute("aria-expanded", "true");
     requestAnimationFrame(() => {
@@ -170,7 +172,11 @@ if (sharedFooter) {
   locationsCloseButton?.addEventListener("click", closeLocationsDialog);
   locationsDialog?.addEventListener("close", () => {
     locationsOpenButton?.setAttribute("aria-expanded", "false");
-    locationsOpenButton?.focus();
+    locationsOpenButton?.focus({ preventScroll: true });
+    if (locationsDialogScrollY !== null) {
+      window.scrollTo({ top: locationsDialogScrollY, behavior: "instant" });
+      locationsDialogScrollY = null;
+    }
   });
   locationsDialog?.addEventListener("cancel", (event) => {
     event.preventDefault();
@@ -532,7 +538,7 @@ const assistantAnswers = {
   },
   orders: {
     paragraphs: [
-      "1. Prihláste sa v „Môj No Limit“. 2. Otvorte „Objednávky“. 3. Vyhľadajte číslo alebo zvoľte filter stavu; tlačidlom „Označený problém“ rozbalíte príčinu a odporúčaný postup.",
+      "1. Prihláste sa v „Môj No Limit“. 2. Otvorte „Objednávky“. 3. Vyhľadajte číslo alebo zvoľte filter stavu. 4. Kliknite na „Označený problém“, ak chcete zobraziť príčinu a odporúčaný postup.",
       "Zoznam obsahuje pripravené testovacie objednávky, nie živé objednávky e-shopu. Ak sa zobrazí prihlásenie, prihláste sa cez „Môj No Limit“ a otvorte „Objednávky“ znova."
     ],
     actions: [{ label: "Otvoriť objednávky", href: "objednavky.html" }],
@@ -572,10 +578,11 @@ const assistantAnswers = {
   },
   support: {
     paragraphs: [
-      "1. V pätičke použite „Zavolať na uvedené číslo“ alebo „Napísať e-mail“. 2. Pri zásielke či objednávke uveďte číslo a stručný opis problému. Zverejnené hodiny sú utorok – piatok 11:00–19:00 a sobota 09:00–15:00; nedeľa a pondelok sú zatvorené.",
+      "1. V pätičke nájdite sekciu „Telefón“ alebo „E-mail“ a kliknite na číslo alebo adresu. 2. Pri zásielke či objednávke uveďte číslo a stručný opis problému. Zverejnené hodiny sú utorok – piatok 11:00–19:00 a sobota 09:00–15:00; nedeľa a pondelok sú zatvorené.",
       "Telefón, e-mail aj otváracie hodiny sú údaje prototypu, nie napojená zákaznícka podpora. Ak potrebujete pomoc so zásielkou, priložte jej číslo; s prepravou uveďte trasu nakládky a vykládky."
     ],
     actions: [
+      { label: "Otvoriť kontakty", href: "index.html#footer-contact" },
       { label: "Zavolať na uvedené číslo", href: "tel:+421111000111" },
       { label: "Napísať e-mail", href: "mailto:nolimit.logistics.project@gmail.com" }
     ],
@@ -613,8 +620,10 @@ const assistantBackButton = document.querySelector("#assistant-back");
 const assistantNewButton = document.querySelector("#assistant-new");
 const assistantHomeButton = document.querySelector("#assistant-home");
 const assistantStorageKey = "no-limit-assistant-conversation-v1";
+const assistantOpenKey = "no-limit-assistant-open";
 if (performance.getEntriesByType("navigation")[0]?.type === "reload") {
   sessionStorage.removeItem(assistantStorageKey);
+  sessionStorage.removeItem(assistantOpenKey);
 }
 let assistantTranscript = [];
 let assistantHistory = [{ type: "home" }];
@@ -698,9 +707,9 @@ function readAssistantConversation() {
   return saved;
 }
 
-function scrollAssistantToLatest(focusChoice = false) {
+function scrollAssistantToLatest(focusChoice = false, preservePosition = false) {
   requestAnimationFrame(() => {
-    if (!assistantContent) return;
+    if (!assistantContent || !assistantDialog?.open || preservePosition || assistantTypingRun?.manuallyScrolled) return;
     assistantContent.scrollTop = assistantContent.scrollHeight;
     if (focusChoice) {
       assistantContent.querySelector(".assistant-message:last-child [data-assistant-category], .assistant-message:last-child [data-assistant-question]")?.focus({ preventScroll: true });
@@ -798,8 +807,9 @@ function typeAssistantResponse(bubble, paragraphs, options) {
   assistantContent?.setAttribute("aria-busy", "true");
   const activeElement = document.activeElement;
   const outputParagraphs = [];
-  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const characterDelay = reducedMotion ? 0 : 20;
+  const typingInterval = 24;
+  const typingStartDelay = 360;
+  const charactersPerTick = Math.max(2, Math.ceil(paragraphs.join("").length / 110));
   let paragraphIndex = 0;
   let characterIndex = 0;
   let currentParagraph = null;
@@ -809,6 +819,7 @@ function typeAssistantResponse(bubble, paragraphs, options) {
   function finish(announce = true) {
     if (finished) return;
     finished = true;
+    const preservePosition = assistantTypingRun?.manuallyScrolled ?? false;
     if (timeoutId !== null) window.clearTimeout(timeoutId);
     typingIndicator.remove();
     delete bubble.dataset.assistantReveal;
@@ -831,13 +842,13 @@ function typeAssistantResponse(bubble, paragraphs, options) {
     if (announce) announceAssistantStatus(`No Limit asistent: ${paragraphs.join(" ")}`);
     else clearAssistantStatus();
     assistantTypingRun = null;
-    const focusReply = quickReplies.length > 0 &&
-      assistantContent?.contains(activeElement) &&
-      document.activeElement === activeElement;
-    scrollAssistantToLatest(Boolean(focusReply));
+    const focusReply = announce && quickReplies.length > 0 &&
+      (document.activeElement === bubble ||
+        (assistantContent?.contains(activeElement) && document.activeElement === activeElement));
+    scrollAssistantToLatest(Boolean(focusReply), preservePosition);
   }
 
-  assistantTypingRun = { finish, bubble };
+  assistantTypingRun = { finish, bubble, manuallyScrolled: false };
 
   function typeNextCharacter() {
     if (finished) return;
@@ -856,7 +867,7 @@ function typeAssistantResponse(bubble, paragraphs, options) {
       bubble.append(currentParagraph);
       outputParagraphs[paragraphIndex] = currentParagraph;
     }
-    characterIndex += 1;
+    characterIndex += charactersPerTick;
     currentParagraph.textContent = paragraphs[paragraphIndex].slice(0, characterIndex);
     scrollAssistantToLatest();
 
@@ -869,10 +880,10 @@ function typeAssistantResponse(bubble, paragraphs, options) {
       finish();
       return;
     }
-    timeoutId = window.setTimeout(typeNextCharacter, characterDelay);
+    timeoutId = window.setTimeout(typeNextCharacter, typingInterval);
   }
 
-  timeoutId = window.setTimeout(typeNextCharacter, reducedMotion ? 80 : 360);
+  timeoutId = window.setTimeout(typeNextCharacter, typingStartDelay);
 }
 
 function addAssistantMessage(paragraphs, {
@@ -882,6 +893,10 @@ function addAssistantMessage(paragraphs, {
   typing = false,
   persist = true
 } = {}) {
+  // Keep the original numbered text in storage and display each step on its own line.
+  const displayParagraphs = paragraphs.map((paragraph) => paragraph.startsWith("1. ")
+    ? paragraph.replace(/ (?=\d+\. )/g, "\n")
+    : paragraph);
   if (persist) {
     assistantTranscript.push({
       type: "assistant",
@@ -899,16 +914,17 @@ function addAssistantMessage(paragraphs, {
   message.append(bubble);
   assistantContent?.append(message);
 
-  if (typing) {
-    typeAssistantResponse(bubble, paragraphs, { actions, quickReplies, quickReplyLabel });
+  if (typing && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    typeAssistantResponse(bubble, displayParagraphs, { actions, quickReplies, quickReplyLabel });
     scrollAssistantToLatest();
     return;
   }
 
-  paragraphs.forEach((paragraph) => {
+  displayParagraphs.forEach((paragraph) => {
     bubble.append(assistantElement("p", "assistant-message-text", paragraph));
   });
   appendAssistantOptions(bubble, actions, quickReplies, quickReplyLabel);
+  if (typing) announceAssistantStatus(`No Limit asistent: ${paragraphs.join(" ")}`);
   scrollAssistantToLatest(quickReplies.length > 0);
 }
 
@@ -985,10 +1001,14 @@ function updateAssistantNavigation() {
 
 function restoreAssistantConversation() {
   const saved = readAssistantConversation();
-  if (!saved) return;
-  assistantTranscript = saved.transcript;
-  assistantHistory = saved.history;
+  finishAssistantTyping(false);
+  assistantContent?.replaceChildren();
+  assistantTranscript = saved?.transcript ?? [];
+  assistantHistory = saved?.history ?? [{ type: "home" }];
   assistantStarted = assistantTranscript.length > 0;
+  const isOpen = assistantStarted && sessionStorage.getItem(assistantOpenKey) === "true";
+  assistantDialog?.toggleAttribute("open", isOpen);
+  assistantLauncher?.setAttribute("aria-expanded", String(isOpen));
   assistantTranscript.forEach((entry) => {
     if (entry.type === "user") {
       addUserMessage(entry.text, { persist: false });
@@ -1009,14 +1029,19 @@ assistantLauncher?.addEventListener("click", () => {
   if (!assistantDialog || assistantDialog.open) return;
   if (!assistantStarted) appendHomePrompt();
   assistantDialog.show();
+  sessionStorage.setItem(assistantOpenKey, "true");
   assistantLauncher.setAttribute("aria-expanded", "true");
   scrollAssistantToLatest(true);
 });
-assistantCloseButton?.addEventListener("click", () => {
+function closeAssistant({ restoreFocus = true } = {}) {
   finishAssistantTyping(false);
   assistantDialog?.close();
-});
-assistantDialog?.addEventListener("cancel", () => finishAssistantTyping(false));
+  sessionStorage.removeItem(assistantOpenKey);
+  assistantLauncher?.setAttribute("aria-expanded", "false");
+  if (restoreFocus) assistantLauncher?.focus({ preventScroll: true });
+}
+
+assistantCloseButton?.addEventListener("click", () => closeAssistant());
 assistantBackButton?.addEventListener("click", () => {
   finishAssistantTyping(false);
   if (assistantHistory.length <= 1) return;
@@ -1041,18 +1066,14 @@ assistantHomeButton?.addEventListener("click", () => {
   updateAssistantNavigation();
   appendHomePrompt();
 });
-assistantDialog?.addEventListener("close", () => {
-  assistantLauncher?.setAttribute("aria-expanded", "false");
-  assistantLauncher?.focus();
-});
 assistantDialog?.addEventListener("keydown", (event) => {
   if (event.key !== "Escape") return;
   event.preventDefault();
-  assistantDialog.close();
+  closeAssistant();
 });
 assistantDialog?.addEventListener("cancel", (event) => {
   event.preventDefault();
-  assistantDialog.close();
+  closeAssistant();
 });
 assistantContent?.addEventListener("click", (event) => {
   if (!(event.target instanceof Element)) return;
@@ -1087,7 +1108,7 @@ assistantContent?.addEventListener("click", (event) => {
   const mapAction = event.target.closest("[data-assistant-map]");
   if (mapAction) {
     const locationId = mapAction.dataset.location;
-    assistantDialog?.close();
+    closeAssistant({ restoreFocus: false });
     requestAnimationFrame(() => {
       document.querySelector("#locations-open")?.click();
       if (locationId) {
@@ -1098,15 +1119,25 @@ assistantContent?.addEventListener("click", (event) => {
     });
     return;
   }
-  if (event.target.closest("a.assistant-action")) assistantDialog?.close();
 });
 
 assistantContent?.addEventListener("keydown", (event) => {
   if (!(event.target instanceof Element)) return;
+  if (assistantTypingRun && ["ArrowUp", "ArrowDown", "PageUp", "PageDown", "Home", "End"].includes(event.key)) {
+    assistantTypingRun.manuallyScrolled = true;
+  }
   if (!["Enter", " "].includes(event.key) || !event.target.closest("[data-assistant-reveal]")) return;
   event.preventDefault();
   finishAssistantTyping();
 });
+assistantContent?.addEventListener("wheel", () => {
+  if (assistantTypingRun) assistantTypingRun.manuallyScrolled = true;
+}, { passive: true });
+assistantContent?.addEventListener("touchmove", () => {
+  if (assistantTypingRun) assistantTypingRun.manuallyScrolled = true;
+}, { passive: true });
 
 restoreAssistantConversation();
-updateAssistantNavigation();
+window.addEventListener("pageshow", (event) => {
+  if (event.persisted) restoreAssistantConversation();
+});
