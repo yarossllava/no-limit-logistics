@@ -185,6 +185,371 @@ function normalizeLocationText(value) {
     .trim();
 }
 
+const formValidationBound = new WeakSet();
+const formValidationErrors = new WeakMap();
+const formRequiredMessage = "Toto pole je povinné.";
+const standardEmailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/u;
+const humanNamePattern = /^\p{L}+(?:[ '\u2019-]\p{L}+)*$/u;
+const postalCodePatterns = {
+  AL: /\b\d{4}\b/,
+  AD: /\bAD\s?\d{3}\b/i,
+  SK: /\b\d{3}\s?\d{2}\b/,
+  CZ: /\b\d{3}\s?\d{2}\b/,
+  AT: /\b\d{4}\b/,
+  BE: /\b\d{4}\b/,
+  BY: /\b\d{6}\b/,
+  BA: /\b\d{5}\b/,
+  BG: /\b\d{4}\b/,
+  HR: /\b\d{5}\b/,
+  CY: /\b\d{4}\b/,
+  DK: /\b\d{4}\b/,
+  EE: /\b\d{5}\b/,
+  FI: /\b\d{5}\b/,
+  FR: /\b\d{5}\b/,
+  DE: /\b\d{5}\b/,
+  GR: /\b\d{3}\s?\d{2}\b/,
+  HU: /\b\d{4}\b/,
+  IS: /\b\d{3}\b/,
+  IE: /\b[A-Z]\d{2}\s?[A-Z0-9]{4}\b/i,
+  IT: /\b\d{5}\b/,
+  LI: /\b\d{4}\b/,
+  LV: /\bLV-\d{4}\b/i,
+  LT: /\bLT-\d{5}\b/i,
+  LU: /\bL-\d{4}\b/i,
+  MT: /\b[A-Z]{3}\s?\d{4}\b/i,
+  MD: /\bMD-\d{4}\b/i,
+  MC: /\b980\d{2}\b/,
+  ME: /\b\d{5}\b/,
+  MK: /\b\d{4}\b/,
+  NL: /\b\d{4}\s?[A-Z]{2}\b/i,
+  NO: /\b\d{4}\b/,
+  PL: /\b\d{2}-\d{3}\b/,
+  PT: /\b\d{4}-\d{3}\b/,
+  RO: /\b\d{6}\b/,
+  SM: /\b4789\d\b/,
+  RS: /\b\d{5}\b/,
+  SI: /\b\d{4}\b/,
+  ES: /\b\d{5}\b/,
+  SE: /\b\d{3}\s?\d{2}\b/,
+  CH: /\b\d{4}\b/,
+  UA: /\b\d{5}\b/,
+  GB: /\b(?:GIR\s?0AA|(?:[A-Z]{1,2}\d[A-Z\d]?\s?\d[A-Z]{2}))\b/i,
+  GE: /\b\d{4}\b/,
+  AM: /\b\d{4}\b/,
+  AZ: /\bAZ\s?\d{4}\b/i,
+  TR: /\b\d{5}\b/,
+  VA: /\b00120\b/,
+  XK: /\b\d{5}\b/
+};
+const addressCountryNames = new Map([
+  ["slovensko", "SK"], ["slovakia", "SK"],
+  ["albania", "AL"], ["shqiperia", "AL"],
+  ["andorra", "AD"],
+  ["cesko", "CZ"], ["czechia", "CZ"], ["czech republic", "CZ"],
+  ["deutschland", "DE"], ["germany", "DE"],
+  ["greece", "GR"], ["grecko", "GR"], ["hellas", "GR"],
+  ["belarus", "BY"], ["belgicko", "BE"], ["belgium", "BE"],
+  ["bosnia and herzegovina", "BA"], ["bosna a hercegovina", "BA"],
+  ["bulgaria", "BG"], ["bulharsko", "BG"], ["croatia", "HR"], ["chorvatsko", "HR"],
+  ["cyprus", "CY"], ["estonia", "EE"], ["estonsko", "EE"],
+  ["polska", "PL"], ["poland", "PL"],
+  ["osterreich", "AT"], ["austria", "AT"],
+  ["madarsko", "HU"], ["hungary", "HU"],
+  ["francuzsko", "FR"], ["france", "FR"],
+  ["taliansko", "IT"], ["italy", "IT"],
+  ["spanielsko", "ES"], ["spain", "ES"],
+  ["holandsko", "NL"], ["netherlands", "NL"], ["nederland", "NL"],
+  ["svajciarsko", "CH"], ["switzerland", "CH"],
+  ["dansko", "DK"], ["denmark", "DK"],
+  ["norsko", "NO"], ["norway", "NO"],
+  ["svedsko", "SE"], ["sweden", "SE"],
+  ["finsko", "FI"], ["finland", "FI"],
+  ["portugalsko", "PT"], ["portugal", "PT"],
+  ["irsko", "IE"], ["ireland", "IE"],
+  ["united kingdom", "GB"], ["uk", "GB"], ["velka britania", "GB"],
+  ["latvia", "LV"], ["lotyssko", "LV"], ["lithuania", "LT"], ["litva", "LT"],
+  ["liechtenstein", "LI"], ["lichtensteinsko", "LI"],
+  ["luxembourg", "LU"], ["luxembursko", "LU"], ["malta", "MT"],
+  ["moldova", "MD"], ["monaco", "MC"], ["montenegro", "ME"],
+  ["north macedonia", "MK"], ["macedonia", "MK"], ["rumunsko", "RO"], ["romania", "RO"],
+  ["san marino", "SM"], ["serbia", "RS"], ["srbsko", "RS"],
+  ["slovenia", "SI"], ["slovinsko", "SI"], ["spain", "ES"], ["spanielsko", "ES"],
+  ["ukraine", "UA"], ["ukrajina", "UA"], ["vatican city", "VA"],
+  ["kosovo", "XK"], ["georgia", "GE"], ["gruzinsko", "GE"],
+  ["armenia", "AM"], ["azerbaijan", "AZ"], ["azerbajdzan", "AZ"],
+  ["turkey", "TR"], ["turecko", "TR"], ["iceland", "IS"], ["island", "IS"]
+]);
+
+function explicitAddressCountryCode(value) {
+  const countryName = normalizeLocationText(value.split(",").at(-1) || "");
+  return addressCountryNames.get(countryName) || "";
+}
+
+function addressCountryCode(field, value) {
+  if (field.dataset.countryCode && postalCodePatterns[field.dataset.countryCode]) {
+    return field.dataset.countryCode;
+  }
+  return explicitAddressCountryCode(value) || field.dataset.countryRestriction?.toUpperCase() || "SK";
+}
+
+function addressHasValidPostcode(field, value) {
+  const pattern = postalCodePatterns[addressCountryCode(field, value)];
+  return Boolean(pattern && pattern.test(value));
+}
+
+function validSlovakIco(value) {
+  if (!/^\d{8}$/.test(value)) return false;
+  const weights = [8, 7, 6, 5, 4, 3, 2];
+  const sum = Array.from(value.slice(0, 7), Number)
+    .reduce((total, digit, index) => total + digit * weights[index], 0);
+  const calculated = (11 - sum % 11) % 11;
+  const checkDigit = calculated === 10 ? 0 : calculated;
+  return checkDigit === Number(value[7]);
+}
+
+function validInternationalPhone(value, countryCode = "SK") {
+  let normalized = value.replace(/[\s().-]/g, "");
+  if (normalized.startsWith("00")) normalized = `+${normalized.slice(2)}`;
+  if (/^\+[1-9]\d{6,14}$/.test(normalized)) {
+    return countryCode !== "SK" || !normalized.startsWith("+421") || /^\+421\d{9}$/.test(normalized);
+  }
+  return countryCode === "SK" ? /^0\d{9}$/.test(normalized) : /^0\d{8,14}$/.test(normalized);
+}
+
+function formFieldGroup(field) {
+  if (!field.form || !["radio", "checkbox"].includes(field.type) || !field.name) return [field];
+  return Array.from(field.form.elements).filter((candidate) =>
+    candidate.type === field.type && candidate.name === field.name
+  );
+}
+
+function formFieldMessage(field) {
+  if (!field || field.disabled || field.closest("[hidden]")) return "";
+  const value = String(field.value ?? "").trim();
+  if (["radio", "checkbox"].includes(field.type)) {
+    const group = formFieldGroup(field);
+    return group.some((candidate) => candidate.checked)
+      ? ""
+      : group.some((candidate) => candidate.required) ? formRequiredMessage : "";
+  }
+  if (!value) return field.required ? formRequiredMessage : "";
+
+  if (field.name === "ico") {
+    if (!/^\d{8}$/.test(value)) return "IČO musí obsahovať 8 číslic.";
+    if (!validSlovakIco(value)) return "Zadané IČO nemá platnú kontrolnú číslicu.";
+  }
+  if (field.name === "dic" && !/^\d{10}$/.test(value)) {
+    return "DIČ musí obsahovať 10 číslic.";
+  }
+  if (field.name === "icDph" && !/^SK\d{10}$/i.test(value)) {
+    return "IČ DPH musí obsahovať prefix SK a 10 číslic.";
+  }
+  if (field.hasAttribute("data-postal-code")) {
+    const restrictedCountry = field.dataset.countryRestriction?.toUpperCase();
+    const explicitCountry = explicitAddressCountryCode(value);
+    if (restrictedCountry && explicitCountry && explicitCountry !== restrictedCountry) {
+      return "Adresa musí byť na území Slovenskej republiky.";
+    }
+    if (!addressHasValidPostcode(field, value)) return "Zadajte platné PSČ.";
+  }
+  if (["firstName", "lastName", "contact"].includes(field.name) && !humanNamePattern.test(value)) {
+    return "Zadajte platné meno bez číslic.";
+  }
+  if (field.type === "email" && !standardEmailPattern.test(value)) {
+    return "Zadajte e-mail v správnom formáte, napr. meno@example.com.";
+  }
+  if (field.type === "tel" && !validInternationalPhone(value, field.dataset.countryCode || "SK")) {
+    return "Zadajte platné telefónne číslo, napr. +421 9XX XXX XXX.";
+  }
+  if (field.name === "login" && field.form?.id === "login-form") {
+    if (value.includes("@") && !standardEmailPattern.test(value)) {
+      return "Zadajte e-mail v správnom formáte, napr. meno@example.com.";
+    }
+    if (!value.includes("@") && !/^demo\.(?:osoba|logistika)$/i.test(value)) {
+      return "Zadajte e-mail alebo platný demo login.";
+    }
+  }
+  if (field.name === "password" && ["login-form", "register-form"].includes(field.form?.id) &&
+      value !== "Demo123!") {
+    return "Heslo nespĺňa požadované podmienky.";
+  }
+  if (field.name === "confirm" && field.form?.elements.password?.value !== field.value) {
+    return "Zadané heslá sa nezhodujú.";
+  }
+  if (field.name === "delivery-time" && field.form?.id === "shipment-form") {
+    const loadingValue = field.form.elements["loading-time"]?.value;
+    if (loadingValue) {
+      const loadingDate = new Date(loadingValue);
+      const deliveryDate = new Date(value);
+      if (Number.isFinite(loadingDate.getTime()) && Number.isFinite(deliveryDate.getTime()) && deliveryDate < loadingDate) {
+        return "Termín vykládky nemôže byť pred termínom nakládky.";
+      }
+    }
+  }
+  if (field.type === "number") {
+    const number = field.valueAsNumber;
+    if (!Number.isFinite(number) || field.validity.badInput) return "Zadajte platné číslo.";
+    if (field.min !== "" && number < Number(field.min)) {
+      return field.name === "pieces" ? "Počet kusov musí byť kladné celé číslo." : "Zadajte číslo väčšie ako nula.";
+    }
+    if (number <= 0) return "Zadajte číslo väčšie ako nula.";
+    if (field.validity.stepMismatch) return "Zadajte číslo v povolenom kroku.";
+    if (field.max !== "" && number > Number(field.max)) return `Hodnota nesmie prekročiť ${field.max}.`;
+  }
+  if (field.validity.badInput) return "Zadajte hodnotu v správnom formáte.";
+  if (field.validity.tooLong) return "Zadaná hodnota je príliš dlhá.";
+  if (field.validity.patternMismatch) return "Skontrolujte požadovaný formát zadanej hodnoty.";
+  return "";
+}
+
+function formFieldErrorNode(field) {
+  const describedBy = (field.getAttribute("aria-describedby") || "").split(/\s+/).filter(Boolean);
+  const existing = describedBy.map((id) => document.getElementById(id)).find((node) =>
+    node?.classList.contains("calculator-field-error") || node?.classList.contains("form-field-error")
+  );
+  if (existing) {
+    existing.classList.add("form-field-error");
+    formValidationErrors.set(field, existing);
+    return existing;
+  }
+
+  const cached = formValidationErrors.get(field);
+  if (cached) return cached;
+  const formId = field.form?.id || "form";
+  const fieldId = field.id || field.name || "field";
+  let errorId = `${formId}-${fieldId}-error`.replace(/[^a-zA-Z0-9_-]/g, "-");
+  let suffix = 2;
+  while (document.getElementById(errorId)) errorId = `${formId}-${fieldId}-error-${suffix++}`.replace(/[^a-zA-Z0-9_-]/g, "-");
+
+  const node = document.createElement("span");
+  node.id = errorId;
+  node.className = "form-field-error";
+  node.setAttribute("role", "alert");
+  node.setAttribute("aria-live", "polite");
+  const anchor = ["radio", "checkbox"].includes(field.type)
+    ? field.closest("fieldset") || field.closest("label") || field
+    : field.closest(".password-control") || field;
+  anchor.insertAdjacentElement("afterend", node);
+  formValidationErrors.set(field, node);
+  return node;
+}
+
+function showFormFieldError(field, message) {
+  const group = formFieldGroup(field);
+  const node = formFieldErrorNode(field);
+  node.textContent = message;
+  group.forEach((candidate) => {
+    candidate.setAttribute("aria-invalid", "true");
+    const ids = (candidate.getAttribute("aria-describedby") || "").split(/\s+/).filter(Boolean);
+    if (!ids.includes(node.id)) candidate.setAttribute("aria-describedby", [...ids, node.id].join(" "));
+  });
+}
+
+function clearFormFieldError(field) {
+  const group = formFieldGroup(field);
+  const describedBy = (field.getAttribute("aria-describedby") || "").split(/\s+/).filter(Boolean);
+  const node = formValidationErrors.get(field) || describedBy
+    .map((id) => document.getElementById(id))
+    .find((candidate) => candidate?.classList.contains("calculator-field-error") || candidate?.classList.contains("form-field-error"));
+  if (node?.classList.contains("calculator-field-error")) node.textContent = "";
+  else {
+    node?.remove();
+    formValidationErrors.delete(field);
+  }
+  if (node?.classList.contains("calculator-field-error")) formValidationErrors.set(field, node);
+  group.forEach((candidate) => {
+    candidate.removeAttribute("aria-invalid");
+    const ids = (candidate.getAttribute("aria-describedby") || "").split(/\s+/)
+      .filter((id) => id && (!node || id !== node.id));
+    if (ids.length) candidate.setAttribute("aria-describedby", ids.join(" "));
+    else candidate.removeAttribute("aria-describedby");
+  });
+}
+
+function validateFormField(field) {
+  if (!field || field.disabled || field.closest("[hidden]")) return true;
+  const message = formFieldMessage(field);
+  if (message) showFormFieldError(field, message);
+  else clearFormFieldError(field);
+  return !message;
+}
+
+function validateWholeForm(form, focusFirst = true) {
+  let firstInvalid = null;
+  const checkedGroups = new Set();
+  Array.from(form.elements).forEach((field) => {
+    if (!field.matches("input, select, textarea") || ["hidden", "submit", "button", "reset"].includes(field.type)) return;
+    if (["radio", "checkbox"].includes(field.type)) {
+      const key = `${field.type}:${field.name}`;
+      if (checkedGroups.has(key)) return;
+      checkedGroups.add(key);
+    }
+    if (!validateFormField(field)) firstInvalid ||= field;
+  });
+  if (firstInvalid && focusFirst) {
+    firstInvalid.focus();
+    requestAnimationFrame(() => {
+      if (firstInvalid.isConnected && !firstInvalid.disabled && !firstInvalid.closest("[hidden]")) firstInvalid.focus();
+    });
+  }
+  return !firstInvalid;
+}
+
+function bindFormValidation(form, { validateOnSubmit = true } = {}) {
+  if (!form || formValidationBound.has(form)) return;
+  formValidationBound.add(form);
+  form.noValidate = true;
+  form.addEventListener("focusout", (event) => {
+    const field = event.target;
+    if (!field.matches?.("input, select, textarea") || ["radio", "checkbox"].includes(field.type)) return;
+    if (String(field.value ?? "").trim()) validateFormField(field);
+  }, true);
+  form.addEventListener("input", (event) => {
+    const field = event.target;
+    if (!field.matches?.("input, select, textarea")) return;
+    if (field.getAttribute("aria-invalid") === "true") {
+      const message = formFieldMessage(field);
+      if (message) showFormFieldError(field, message);
+      else clearFormFieldError(field);
+    }
+    if (field.name === "password") {
+      const confirmation = field.form?.elements.confirm;
+      if (confirmation?.getAttribute("aria-invalid") === "true") validateFormField(confirmation);
+    }
+    if (field.name === "loading-time") {
+      const deliveryTime = field.form?.elements["delivery-time"];
+      if (deliveryTime?.getAttribute("aria-invalid") === "true") validateFormField(deliveryTime);
+    }
+  }, true);
+  form.addEventListener("change", (event) => {
+    const field = event.target;
+    if (!field.matches?.("input, select, textarea")) return;
+    if (["radio", "checkbox"].includes(field.type) || field.getAttribute("aria-invalid") === "true") {
+      validateFormField(field);
+    }
+  }, true);
+  if (validateOnSubmit) {
+    form.addEventListener("submit", (event) => {
+      if (validateWholeForm(form)) return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+    }, true);
+  }
+}
+
+window.NoLimitFormValidation = Object.freeze({
+  bind: bindFormValidation,
+  validateForm: validateWholeForm,
+  validateField: validateFormField,
+  showFieldError: showFormFieldError,
+  clearFieldError: clearFormFieldError,
+  getFieldMessage: formFieldMessage
+});
+
+document.querySelectorAll("form:not(#calculator-form)").forEach((form) => {
+  bindFormValidation(form);
+});
+
 const companyLocations = Object.freeze({
   headquarters: Object.freeze({
     name: "Sídlo spoločnosti",
@@ -571,6 +936,8 @@ function setupLocationAutocomplete(input) {
     clearTimeout(timer);
     controller?.abort();
     input.value = suggestion.label;
+    if (suggestion.countrycode) input.dataset.countryCode = suggestion.countrycode;
+    else delete input.dataset.countryCode;
     suppressSearch = true;
     input.dispatchEvent(new Event("input", { bubbles: true }));
     input.dispatchEvent(new Event("change", { bubbles: true }));
@@ -648,7 +1015,12 @@ function setupLocationAutocomplete(input) {
     }
 
     try {
-      const generalFeatures = await photonApiFeatures(query, {}, signal);
+      const countryRestriction = input.dataset.countryRestriction?.toUpperCase();
+      const generalFeatures = await photonApiFeatures(
+        query,
+        countryRestriction ? { countrycode: countryRestriction } : {},
+        signal
+      );
       if (signal.aborted) return;
 
       const supportedGeneralFeatures = generalFeatures.filter((feature) =>
@@ -813,6 +1185,7 @@ function setupLocationAutocomplete(input) {
       closeSuggestions();
       return;
     }
+    delete input.dataset.countryCode;
     const query = input.value.trim();
     if (query.length < 2) {
       controller?.abort();
@@ -1367,6 +1740,12 @@ function getAccounts() {
     type: "business",
     company: "Logistika Partner s.r.o.",
     email: "demo@example.test",
+    ico: "12345679",
+    dic: "1234567890",
+    icDph: "SK1234567890",
+    address: "Senecká cesta 2/A, 900 28 Ivanka pri Dunaji",
+    contact: "Demo Kontaktná Osoba",
+    phone: "+421 900 000 001",
     hasStorageService: true
   }, {
     login: "demo.osoba",
@@ -1374,7 +1753,7 @@ function getAccounts() {
     firstName: "Demo",
     lastName: "Zákazník",
     email: "osoba@example.test",
-    phone: "000 000 000"
+    phone: "+421 900 000 002"
   }];
   const saved = sessionStorage.getItem("nl-accounts");
   let registered = [];
@@ -1398,7 +1777,7 @@ if (loginForm) {
       (item.password ? item.password === data.get("password") : data.get("password") === "Demo123!"));
     const message = document.querySelector("#login-message");
     if (!account) {
-      message.textContent = "Neplatný testovací login alebo heslo.";
+      message.textContent = "Zadaný e-mail alebo heslo nie je správne.";
       message.classList.remove("is-success");
       return;
     }
@@ -1415,12 +1794,14 @@ if (registerForm) {
   function updateRegistrationType() {
     const type = registerForm.elements.accountType.value;
     fields.hidden = !type;
+    registerForm.elements.email.placeholder = type === "business" ? "firma@example.com" : "meno@example.com";
     registerForm.querySelectorAll("[data-account-field]").forEach((label) => {
       const input = label.querySelector("input");
       const active = label.dataset.accountField === type;
       label.hidden = !active;
       input.disabled = !active;
       input.required = active && input.name !== "icDph";
+      if (!active) window.NoLimitFormValidation.clearFieldError(input);
     });
   }
   registerForm.addEventListener("change", updateRegistrationType);
@@ -1433,18 +1814,10 @@ if (registerForm) {
     const login = email;
     const password = data.get("password");
     const confirm = data.get("confirm");
+    if (!window.NoLimitFormValidation.validateForm(registerForm)) return;
     if (getAccounts().some((account) => account.login.toLowerCase() === login || account.email.toLowerCase() === email)) {
-      message.textContent = "Tento testovací login sa už používa.";
-      message.classList.remove("is-success");
-      return;
-    }
-    if (!email.endsWith(".test")) {
-      message.textContent = "Použite iba vymyslený e-mail s koncovkou .test.";
-      message.classList.remove("is-success");
-      return;
-    }
-    if (password !== "Demo123!" || confirm !== "Demo123!") {
-      message.textContent = "Zadajte do oboch polí výhradne ukážkové heslo Demo123!.";
+      window.NoLimitFormValidation.showFieldError(registerForm.elements.email, "Tento e-mail už používa existujúci účet.");
+      message.textContent = "";
       message.classList.remove("is-success");
       return;
     }
@@ -1513,6 +1886,28 @@ if (document.body.dataset.page === "client") {
     const emailInput = document.querySelector("#profile-email");
     const profileMessage = document.querySelector("#company-profile-message");
     let profileStorageKey = "";
+
+    const profileFields = [
+      { name: "company", required: true, placeholder: "napr. ABC Logistics s. r. o.", maxLength: 200 },
+      { name: "email", required: true, placeholder: "firma@example.com", maxLength: 254 },
+      { name: "ico", required: true, placeholder: "XXXXXXXX", pattern: "[0-9]{8}", maxLength: 8, inputMode: "numeric" },
+      { name: "dic", required: true, placeholder: "XXXXXXXXXX", pattern: "[0-9]{10}", maxLength: 10, inputMode: "numeric" },
+      { name: "icDph", required: false, placeholder: "SKXXXXXXXXXX", pattern: "[Ss][Kk][0-9]{10}", maxLength: 12 },
+      { name: "address", required: true, placeholder: "Ulica, číslo, PSČ, mesto", maxLength: 200 },
+      { name: "contact", required: true, placeholder: "Meno a priezvisko", maxLength: 200 },
+      { name: "phone", required: true, placeholder: "+421 9XX XXX XXX", maxLength: 40, inputMode: "tel" }
+    ];
+    profileFields.forEach((settings) => {
+      const input = profileForm.elements[settings.name];
+      if (!input) return;
+      input.required = settings.required;
+      input.placeholder = settings.placeholder;
+      input.maxLength = settings.maxLength;
+      if (settings.pattern) input.pattern = settings.pattern;
+      if (settings.inputMode) input.inputMode = settings.inputMode;
+    });
+    const profileAddress = profileForm.elements.address;
+    profileAddress.autocomplete = "street-address";
 
     if (currentAccount) {
       profileStorageKey = `nl-company-profile:${currentAccount.login}`;
@@ -1915,3 +2310,11 @@ if ("IntersectionObserver" in window && !prefersReducedMotion) {
   document.documentElement.classList.add("js-ready");
   document.querySelectorAll(".reveal").forEach((element) => observer.observe(element));
 }
+
+document.querySelectorAll("form").forEach((form) => {
+  bindFormValidation(form, { validateOnSubmit: form.id !== "calculator-form" });
+});
+
+document.querySelectorAll("form").forEach((form) => {
+  bindFormValidation(form, { validateOnSubmit: form.id !== "calculator-form" });
+});

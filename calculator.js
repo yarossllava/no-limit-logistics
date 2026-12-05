@@ -103,6 +103,7 @@ function indicativePriceLabel(shipment) {
 }
 
 if (calculatorForm) {
+  window.NoLimitFormValidation?.bind(calculatorForm, { validateOnSubmit: false });
   const numberFormat = new Intl.NumberFormat("sk-SK", { maximumFractionDigits: 3 });
   const originInput = document.querySelector("#calculator-origin");
   const destinationInput = document.querySelector("#calculator-destination");
@@ -441,10 +442,11 @@ if (calculatorForm) {
     });
   }
 
-  calculatorForm.addEventListener("input", (event) => {
-    clearValidationErrors();
+  calculatorForm.addEventListener("change", (event) => {
+    if (event.target === packagingSelect && packagingOtherField.hidden) {
+      window.NoLimitFormValidation.clearFieldError(packagingOtherInput);
+    }
   });
-  calculatorForm.addEventListener("change", clearValidationErrors);
 
   calculatorForm.addEventListener("submit", (event) => {
     event.preventDefault();

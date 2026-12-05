@@ -62,11 +62,11 @@
                 <h2 id="calculator-fields-title" tabindex="-1">Parametre zásielky</h2>
                 <div class="calculator-fields">
                   <label for="calculator-origin">Mesto nakládky
-                    <input id="calculator-origin" name="origin" type="text" data-location-autocomplete="address" placeholder="Ulica a číslo, PSČ, mesto" autocomplete="off" aria-describedby="calculator-origin-error" required>
+                    <input id="calculator-origin" name="origin" type="text" data-location-autocomplete="address" data-country-restriction="SK" data-postal-code placeholder="Ulica a číslo, PSČ, mesto" autocomplete="off" aria-describedby="calculator-origin-error" required>
                     <span class="calculator-field-error" id="calculator-origin-error"></span>
                   </label>
                   <label for="calculator-destination">Mesto vykládky
-                    <input id="calculator-destination" name="destination" type="text" data-location-autocomplete="address" placeholder="Ulica a číslo, PSČ, mesto" autocomplete="off" aria-describedby="calculator-destination-error" required>
+                    <input id="calculator-destination" name="destination" type="text" data-location-autocomplete="address" data-country-restriction="SK" data-postal-code placeholder="Ulica a číslo, PSČ, mesto" autocomplete="off" aria-describedby="calculator-destination-error" required>
                     <span class="calculator-field-error" id="calculator-destination-error"></span>
                   </label>
                   <p class="calculator-route-status" id="calculator-route-status" role="status" aria-live="polite">Zadajte mestá a vyberte ich z návrhov pre orientačnú vzdialenosť.</p>
@@ -75,19 +75,19 @@
                     <span class="calculator-field-error" id="calculator-pieces-error"></span>
                   </label>
                   <label for="calculator-weight">Celková hmotnosť vrátane obalu (kg)
-                    <input id="calculator-weight" name="weight" type="number" min="0" step="any" inputmode="decimal" placeholder="250" aria-describedby="calculator-weight-error" required>
+                    <input id="calculator-weight" name="weight" type="number" min="0.01" step="any" inputmode="decimal" placeholder="250" aria-describedby="calculator-weight-error" required>
                     <span class="calculator-field-error" id="calculator-weight-error"></span>
                   </label>
                   <label for="calculator-length">Dĺžka jedného kusa (cm)
-                    <input id="calculator-length" name="length" type="number" min="0" step="any" inputmode="decimal" placeholder="120" aria-describedby="calculator-length-error" required>
+                    <input id="calculator-length" name="length" type="number" min="0.01" step="any" inputmode="decimal" placeholder="120" aria-describedby="calculator-length-error" required>
                     <span class="calculator-field-error" id="calculator-length-error"></span>
                   </label>
                   <label for="calculator-width">Šírka jedného kusa (cm)
-                    <input id="calculator-width" name="width" type="number" min="0" step="any" inputmode="decimal" placeholder="80" aria-describedby="calculator-width-error" required>
+                    <input id="calculator-width" name="width" type="number" min="0.01" step="any" inputmode="decimal" placeholder="80" aria-describedby="calculator-width-error" required>
                     <span class="calculator-field-error" id="calculator-width-error"></span>
                   </label>
                   <label for="calculator-height">Výška jedného kusa (cm)
-                    <input id="calculator-height" name="height" type="number" min="0" step="any" inputmode="decimal" placeholder="100" aria-describedby="calculator-height-error" required>
+                    <input id="calculator-height" name="height" type="number" min="0.01" step="any" inputmode="decimal" placeholder="100" aria-describedby="calculator-height-error" required>
                     <span class="calculator-field-error" id="calculator-height-error"></span>
                   </label>
                   <label for="calculator-packaging">Balenie

@@ -23,10 +23,10 @@
     </article>
     <article class="data-card" id="historia"><h2>História</h2><div id="personal-history"></div></article>
     <article class="data-card" id="moje-adresy">
-      <h2>Moje adresy</h2><p>Používajte iba vymyslené údaje. Preferovaný čas nie je garantovaným termínom doručenia.</p>
+      <h2>Moje adresy</h2><p>Preferovaný čas nie je garantovaným termínom doručenia.</p>
       <div id="address-list"></div>
       <form id="personal-address-form">
-        <div class="form-grid"><label for="address-name">Označenie adresy<input id="address-name" name="label" required maxlength="100"></label><label for="address-value">Adresa<input id="address-value" name="address" required maxlength="200"></label></div>
+        <div class="form-grid"><label for="address-name">Označenie adresy<input id="address-name" name="label" placeholder="napr. Domov" required maxlength="100"></label><label for="address-value">Adresa<input id="address-value" name="address" data-location-autocomplete="address" data-postal-code autocomplete="street-address" placeholder="Ulica, číslo, PSČ, mesto" required maxlength="200"></label></div>
         <label><input id="address-default" name="default" type="checkbox"> Predvolená adresa</label>
         <div class="form-actions"><button class="button button-primary" type="submit">Uložiť adresu</button><button class="button button-secondary" type="button" id="address-cancel" hidden>Zrušiť úpravu</button></div>
         <p id="address-message" class="form-message" role="status"></p>
@@ -39,8 +39,8 @@
         </div><button class="button button-primary" type="submit">Uložiť preferencie</button><p class="form-message" id="preferences-message" role="status"></p>
       </form>
     </article>
-    <article class="data-card" id="moj-ucet"><h2>Môj účet</h2><p>Používajte výhradne vymyslené kontaktné údaje.</p><form id="personal-profile-form">
-      <div class="form-grid"><label>Meno<input name="firstName" required maxlength="100"></label><label>Priezvisko<input name="lastName" required maxlength="100"></label><label>E-mail<input name="email" type="email" required></label><label>Telefón<input name="phone" type="tel" required maxlength="40"></label></div>
+    <article class="data-card" id="moj-ucet"><h2>Môj účet</h2><p>Údaje sa ukladajú iba v tejto karte prehliadača.</p><form id="personal-profile-form">
+      <div class="form-grid"><label>Meno<input name="firstName" autocomplete="given-name" placeholder="Meno" required maxlength="100"></label><label>Priezvisko<input name="lastName" autocomplete="family-name" placeholder="Priezvisko" required maxlength="100"></label><label>E-mail<input name="email" type="email" autocomplete="email" placeholder="meno@example.com" required maxlength="254"></label><label>Telefón<input name="phone" type="tel" autocomplete="tel" inputmode="tel" placeholder="+421 9XX XXX XXX" required maxlength="40"></label></div>
       <button class="button button-primary" type="submit">Uložiť údaje</button><p id="personal-profile-message" class="form-message" role="status"></p>
     </form></article>
   </div></section></main>

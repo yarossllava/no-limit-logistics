@@ -74,9 +74,9 @@
         </section>
         <div class="shipment-completion-heading"><h3>Doplnenie objednávky</h3><p>Pri priamom objednávaní vyplňte všetky povinné údaje; údaje z kalkulačky sa predvyplnia.</p></div>
         <label class="shipment-type-field" for="shipment-type">Typ zásielky<select id="shipment-type" name="type" required><option value="">Vyberte typ</option><option>Paleta</option><option>Krabica</option><option>Prepravka / box</option><option>Debna</option><option>Big bag</option><option>Sud / kanister</option><option>Bez obalu / voľný náklad</option><option>Kontajner</option><option>Iné</option></select></label>
-        <label for="loading-place">Miesto alebo adresa nakládky<input id="loading-place" name="loading-place" type="text" data-location-autocomplete="address" autocomplete="off" placeholder="Ulica a číslo, PSČ, mesto" required></label>
+        <label for="loading-place">Miesto alebo adresa nakládky<input id="loading-place" name="loading-place" type="text" data-location-autocomplete="address" data-country-restriction="SK" data-postal-code autocomplete="off" placeholder="Ulica a číslo, PSČ, mesto" required></label>
         <label for="loading-time">Dátum a čas nakládky<input id="loading-time" name="loading-time" type="datetime-local" required></label>
-        <label for="delivery-place">Miesto alebo adresa vykládky<input id="delivery-place" name="delivery-place" type="text" data-location-autocomplete="address" autocomplete="off" placeholder="Ulica a číslo, PSČ, mesto" required></label>
+        <label for="delivery-place">Miesto alebo adresa vykládky<input id="delivery-place" name="delivery-place" type="text" data-location-autocomplete="address" data-country-restriction="SK" data-postal-code autocomplete="off" placeholder="Ulica a číslo, PSČ, mesto" required></label>
         <label for="delivery-time">Dátum a čas vykládky<input id="delivery-time" name="delivery-time" type="datetime-local" required></label>
         <label class="shipment-prefilled-field" for="pieces">Počet kusov<input id="pieces" name="pieces" type="number" min="1" step="1" placeholder="2" required></label>
         <label for="shipment-weight">Celková hmotnosť (kg)<input id="shipment-weight" name="weight" type="number" min="0.01" step="any" inputmode="decimal" placeholder="250" required></label>

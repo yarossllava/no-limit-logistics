@@ -99,7 +99,7 @@ Odoslať overí vyplnenie, kladný celý počet kusov a poradie termínov. Vykl�
 
 Klientska zóna rozlišuje osobný a firemný účet. Demo loginy sú `demo.osoba` a `demo.logistika`; heslo pre ukážku je `Demo123!`. Prihlásenie smeruje osobný účet k zásielkam a firemný k objednávkam. Nejde o skutočné zabezpečenie ani ochranu údajov.
 
-Registrácia ponúka výber účtu a príslušné polia pre osobné alebo firemné údaje. Vyžaduje výhradne vymyslený e-mail `.test` a verejné demo heslo, ktoré sa neukladá. Nové účty sú iba v relácii karty a nemajú priradené cudzie záznamy ani služby. Skutočný účet ani obnova hesla nie sú pripojené.
+Registrácia ponúka výber účtu a príslušné polia pre osobné alebo firemné údaje. E-mail sa kontroluje podľa bežného formátu bez obmedzenia na konkrétnu doménu. V demonštračnom režime sa používa heslo `Demo123!`, ktoré sa do účtu neukladá. Nové účty sú iba v relácii karty a nemajú priradené cudzie záznamy ani služby. Skutočný účet ani obnova hesla nie sú pripojené.
 
 Osobné demo ukazuje priradené zásielky, históriu, adresy, preferencie a upozornenia; profil a nastavenia sú uložené v relácii karty. Firemný účet zobrazuje firemný profil a dáta podľa služieb. Príjemca môže zásielku sledovať aj bez registrácie.
 

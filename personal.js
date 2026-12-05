@@ -166,7 +166,7 @@ profileForm.addEventListener("submit", (event) => {
   event.preventDefault();
   const message = document.querySelector("#personal-profile-message");
   const profile = Object.fromEntries(new FormData(profileForm));
-  if (!profile.email.toLowerCase().endsWith(".test")) { message.textContent = "Použite iba vymyslený e-mail s koncovkou .test."; return; }
+  if (!window.NoLimitFormValidation.validateForm(profileForm)) return;
   personalState.profile = profile;
   if (savePersonalState(message)) message.textContent = "Údaje boli uložené v tejto karte.";
 });
