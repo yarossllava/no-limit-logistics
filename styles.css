@@ -367,6 +367,8 @@ input::-webkit-input-placeholder { color: #a4a6ab; opacity: 1; }
 .section-heading h1 { margin-bottom: 0; }
 .section-heading > p { max-width: 430px; margin: 0; color: var(--muted); }
 
+.tracking-photo img, .service-photos img { width: 100%; height: auto; display: block; border-radius: 14px; }
+.tracking-photo { margin-top: 8px; }
 .reviews-section { padding: 30px 0 44px; }
 .reviews-heading-row { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; margin-bottom: 20px; }
 .reviews-intro { max-width: 700px; }
@@ -404,6 +406,7 @@ input::-webkit-input-placeholder { color: #a4a6ab; opacity: 1; }
 .service-card span { width: 38px; height: 38px; display: grid; place-items: center; border-radius: 50%; background: var(--yellow-soft); font-size: 14px; font-weight: 700; }
 .service-card h2 { align-self: start; margin: 14px 0 8px; font-size: 24px; }
 .service-card p { margin: 0; color: var(--muted); }
+.service-photos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; margin-top: 24px; }
 .transport-terms { margin-top: 24px; border: 1px solid var(--line); border-left: 4px solid var(--yellow); border-radius: 14px; background: rgba(255,255,255,.82); }
 .transport-terms summary { min-height: 76px; display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 18px 22px; cursor: pointer; list-style: none; }
 .transport-terms summary::-webkit-details-marker { display: none; }
@@ -537,10 +540,19 @@ input::-webkit-input-placeholder { color: #a4a6ab; opacity: 1; }
 .tracking-step-card h3 { margin: 0 0 9px; font-size: 21px; }
 .tracking-step-card > p:last-child { margin: 0; color: var(--muted); font-size: 15px; }
 .status-explanations { background: rgba(255,255,255,.52); }
-.gallery-unavailable { max-width: 760px; border: 1px solid var(--line); border-left: 4px solid var(--yellow); border-radius: 14px; background: var(--paper); box-shadow: var(--shadow); padding: 22px 24px; }
-.gallery-unavailable p { margin: 0; color: var(--muted); }
-.gallery-unavailable .gallery-unavailable-title { margin-bottom: 5px; color: var(--ink); font-weight: 700; }
-.gallery-unavailable code { font-size: .9em; }
+.fleet-gallery-viewport { overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; scrollbar-width: none; border-radius: 16px; }
+.fleet-gallery-viewport::-webkit-scrollbar { display: none; }
+.fleet-gallery-track { display: flex; }
+.fleet-gallery-slide { flex: 0 0 100%; min-width: 0; scroll-snap-align: start; }
+.fleet-gallery-slide img { display: block; width: 100%; height: auto; }
+.fleet-gallery-controls:not([hidden]) { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-top: 16px; }
+.fleet-gallery-navigation, .fleet-gallery-dots { display: flex; align-items: center; gap: 8px; }
+.fleet-gallery-arrow { width: 42px; height: 42px; border: 1px solid var(--line); border-radius: 50%; background: var(--paper); color: var(--ink); cursor: pointer; }
+.fleet-gallery-arrow:hover { border-color: var(--ink); background: var(--yellow-soft); }
+.fleet-gallery-dots button { width: 32px; height: 32px; display: grid; place-items: center; border: 0; background: transparent; cursor: pointer; }
+.fleet-gallery-dots button::after { width: 8px; height: 8px; border-radius: 50%; background: #b6b8b5; content: ""; }
+.fleet-gallery-dots button[aria-current="true"]::after { background: var(--ink); box-shadow: 0 0 0 3px var(--yellow); }
+.fleet-gallery-toggle { min-height: 42px; border: 0; background: transparent; color: var(--ink); font-size: 13px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .shipment-panel { width: 100%; margin-top: 24px; }
 .shipment-panel[hidden] { display: none; }
 .shipment-form { width: 100%; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 18px 20px; border: 1px solid var(--line); border-radius: 16px; background: var(--paper); box-shadow: var(--shadow); padding: 24px; }
@@ -1199,6 +1211,7 @@ th { color: var(--muted); font-size: 14px; letter-spacing: .04em; text-transform
   .form-actions { flex-wrap: wrap; }
   .section-heading { margin-bottom: 22px; }
   .service-grid { grid-template-columns: 1fr; }
+  .service-photos { grid-template-columns: 1fr; gap: 12px; }
   .service-card, .service-card:last-child { grid-column: auto; min-height: 190px; }
   .transport-disclosure-grid { grid-template-columns: 1fr; gap: 12px; }
   .transport-disclosure summary { min-height: 104px; padding: 18px; }

@@ -163,6 +163,10 @@
       </div>
     </section>
 
+    <div class="page-width tracking-photo">
+      <img src="img/images/sledovanie/odchod-vozidiel.png" alt="Nákladné vozidlo a dodávky pri odchode z logistického skladu" width="1823" height="863" loading="lazy" decoding="async">
+    </div>
+
     <section class="reviews-section" aria-labelledby="reviews-title">
       <div class="page-width">
         <div class="reviews-heading-row">
@@ -240,9 +244,40 @@
         <div class="section-heading">
           <div><p class="eyebrow">No Limit Logistics</p><h2 id="fleet-gallery-title">Naša flotila a logistika v praxi</h2></div>
         </div>
-        <div class="gallery-unavailable">
-          <p class="gallery-unavailable-title">Fotogaléria zatiaľ nie je k dispozícii</p>
-          <p>V priečinku <code>img/gallery/</code> sa nenašli fotografie na zobrazenie.</p>
+        <div class="fleet-gallery" id="fleet-gallery" role="region" aria-roledescription="karusela" aria-label="Fotografie flotily a skladu">
+          <div class="fleet-gallery-viewport" id="fleet-gallery-viewport" tabindex="0" aria-label="Fotografie flotily, použite šípky doľava a doprava">
+            <div class="fleet-gallery-track" id="fleet-gallery-track" aria-live="off">
+              <div class="fleet-gallery-slide" role="group" aria-roledescription="snímka" aria-label="1 z 5">
+                <img src="img/images/flotila/logisticka-flotila-pri-horskom-sklade.png" alt="Dodávky a nákladné vozidlo pred skladom v horskej krajine" width="1672" height="941" loading="lazy" decoding="async">
+              </div>
+              <div class="fleet-gallery-slide" role="group" aria-roledescription="snímka" aria-label="2 z 5">
+                <img src="img/images/flotila/elektricke-vozidlo.png" alt="Elektrické nákladné vozidlo pri nabíjacej stanici" width="1672" height="941" loading="lazy" decoding="async">
+              </div>
+              <div class="fleet-gallery-slide" role="group" aria-roledescription="snímka" aria-label="3 z 5">
+                <img src="img/images/flotila/dodavka.png" alt="Doručovacia dodávka prechádza mestom" width="1671" height="941" loading="lazy" decoding="async">
+              </div>
+              <div class="fleet-gallery-slide" role="group" aria-roledescription="snímka" aria-label="4 z 5">
+                <img src="img/images/flotila/nakladne-vozidlo.png" alt="Nakladanie paliet do nákladného vozidla vysokozdvižným vozíkom" width="1671" height="941" loading="lazy" decoding="async">
+              </div>
+              <div class="fleet-gallery-slide" role="group" aria-roledescription="snímka" aria-label="5 z 5">
+                <img src="img/images/flotila/sklad.png" alt="Pracovníci a vysokozdvižný vozík medzi regálmi v sklade" width="1670" height="941" loading="lazy" decoding="async">
+              </div>
+            </div>
+          </div>
+          <div class="fleet-gallery-controls" id="fleet-gallery-controls" hidden>
+            <div class="fleet-gallery-navigation">
+              <button type="button" class="fleet-gallery-arrow" data-gallery-prev aria-label="Predchádzajúca fotografia" aria-controls="fleet-gallery-viewport">←</button>
+              <div class="fleet-gallery-dots" aria-label="Výber fotografie">
+                <button type="button" data-gallery-index="0" aria-label="Fotografia 1 z 5" aria-controls="fleet-gallery-viewport"></button>
+                <button type="button" data-gallery-index="1" aria-label="Fotografia 2 z 5" aria-controls="fleet-gallery-viewport"></button>
+                <button type="button" data-gallery-index="2" aria-label="Fotografia 3 z 5" aria-controls="fleet-gallery-viewport"></button>
+                <button type="button" data-gallery-index="3" aria-label="Fotografia 4 z 5" aria-controls="fleet-gallery-viewport"></button>
+                <button type="button" data-gallery-index="4" aria-label="Fotografia 5 z 5" aria-controls="fleet-gallery-viewport"></button>
+              </div>
+              <button type="button" class="fleet-gallery-arrow" data-gallery-next aria-label="Nasledujúca fotografia" aria-controls="fleet-gallery-viewport">→</button>
+            </div>
+            <button type="button" class="fleet-gallery-toggle" data-gallery-toggle aria-controls="fleet-gallery-viewport">Pozastaviť automatické posúvanie</button>
+          </div>
         </div>
       </div>
     </section>
@@ -252,6 +287,7 @@
     <div class="page-width footer-inner"><a class="footer-brand" href="index.html">No Limit Logistics</a><a href="kalkulacka.html">Kalkulačka prepravy</a><a class="back-to-top" href="#main">Naspäť hore ↑</a></div>
   </footer>
   <script src="footer.js" defer></script>
+  <script src="fleet-gallery.js" defer></script>
 </body>
 </html>
 

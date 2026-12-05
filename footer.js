@@ -82,7 +82,7 @@ if (sharedFooter) {
           <a href="sluzby.html#objednanie-prepravy">Kontakt</a>
         </nav>
       </div>
-      <p class="footer-data-note">Zobrazené zásielky, prepravy, kontakty a ceny sú ilustračné; sledovanie ani prepravy nie sú pripojené k živému logistickému systému.</p>
+      <p class="footer-data-note">Zobrazené zásielky, prepravy, kontakty a ceny sú ilustračné; sledovanie ani prepravy nie sú pripojené k živému logistickému systému. Fotografie sú ilustračné a vytvorené pomocou umelej inteligencie.</p>
       <div class="footer-bottom">
         <p>© ${year} · No Limit Logistics</p>
         <div>
