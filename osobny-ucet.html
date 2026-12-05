@@ -14,8 +14,36 @@
     <button class="menu-toggle" type="button" aria-label="Otvoriť navigačné menu" aria-expanded="false" aria-controls="primary-navigation"><span class="menu-toggle-label">Menu</span><span class="menu-icon" aria-hidden="true"><i></i><i></i><i></i></span></button>
     <nav class="primary-nav" id="primary-navigation" aria-label="Hlavná navigácia"><a href="index.html">Sledovanie zásielky</a><a href="sluzby.html">Služby a preprava</a><a class="is-active" href="osobny-ucet.html" aria-current="page">Môj No Limit</a></nav>
   </div></header>
-  <div class="client-subnav"><div class="client-subnav-inner"><a href="moje-no-limit.html" id="logout-link">Odhlásiť sa</a></div></div>
-  <main id="main"><section class="content-section"><div class="page-width"><article class="data-card"><h1>Osobný účet</h1><p>Demo osobná zákaznícka zóna.</p><a href="index.html">Sledovať zásielku</a></article></div></section></main>
-  <footer class="site-footer" data-shared-footer></footer><script src="footer.js" defer></script>
+  <div class="client-subnav" aria-label="Podsekcie osobného účtu"><div class="client-subnav-inner"><a href="#moje-zasielky">Moje zásielky</a><a href="#historia">História</a><a href="#moje-adresy">Moje adresy</a><a href="#moj-ucet">Môj účet</a><a href="moje-no-limit.html" id="logout-link">Odhlásiť sa</a></div></div>
+  <main id="main"><section class="content-section"><div class="page-width personal-layout">
+    <article class="data-card" id="moje-zasielky">
+      <div class="panel-heading"><div><p class="eyebrow">Môj No Limit</p><h1>Moje zásielky</h1></div><button class="button button-secondary" type="button" id="notifications-toggle" aria-expanded="false" aria-controls="notifications">🔔 Upozornenia <span id="notifications-count">0</span></button></div>
+      <div id="notifications" hidden><h2>Upozornenia</h2><div id="notifications-list"></div><button type="button" class="text-button" id="notifications-read">Označiť všetky ako prečítané</button></div>
+      <p>Ide o ukážkové údaje, nie o živé zásielky.</p><div id="personal-shipments"></div>
+    </article>
+    <article class="data-card" id="historia"><h2>História</h2><div id="personal-history"></div></article>
+    <article class="data-card" id="moje-adresy">
+      <h2>Moje adresy</h2><p>Používajte iba vymyslené údaje. Preferovaný čas nie je garantovaným termínom doručenia.</p>
+      <div id="address-list"></div>
+      <form id="personal-address-form">
+        <div class="form-grid"><label for="address-name">Označenie adresy<input id="address-name" name="label" required maxlength="100"></label><label for="address-value">Adresa<input id="address-value" name="address" required maxlength="200"></label></div>
+        <label><input id="address-default" name="default" type="checkbox"> Predvolená adresa</label>
+        <div class="form-actions"><button class="button button-primary" type="submit">Uložiť adresu</button><button class="button button-secondary" type="button" id="address-cancel" hidden>Zrušiť úpravu</button></div>
+        <p id="address-message" class="form-message" role="status"></p>
+      </form>
+      <form id="personal-preferences-form">
+        <div class="form-grid">
+          <label>Preferovaný spôsob doručenia<select name="method"><option value="address">Na adresu</option><option value="branch">Osobný odber</option></select></label>
+          <label>Preferovaný čas (nezaručený)<input name="time" type="text" placeholder="napr. popoludní" maxlength="100"></label>
+          <label>Obľúbené odberné miesto<select name="pickup"><option value="">Bez výberu</option><option>Sklad Žilina – Strečno</option><option>Sklad Banská Bystrica</option><option>Logistické centrum Košice</option><option>Sídlo Ivanka pri Dunaji</option></select></label>
+        </div><button class="button button-primary" type="submit">Uložiť preferencie</button><p class="form-message" id="preferences-message" role="status"></p>
+      </form>
+    </article>
+    <article class="data-card" id="moj-ucet"><h2>Môj účet</h2><p>Používajte výhradne vymyslené kontaktné údaje.</p><form id="personal-profile-form">
+      <div class="form-grid"><label>Meno<input name="firstName" required maxlength="100"></label><label>Priezvisko<input name="lastName" required maxlength="100"></label><label>E-mail<input name="email" type="email" required></label><label>Telefón<input name="phone" type="tel" required maxlength="40"></label></div>
+      <button class="button button-primary" type="submit">Uložiť údaje</button><p id="personal-profile-message" class="form-message" role="status"></p>
+    </form></article>
+  </div></section></main>
+  <footer class="site-footer" data-shared-footer></footer><script src="footer.js" defer></script><script src="personal.js" defer></script>
 </body>
 </html>

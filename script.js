@@ -710,6 +710,23 @@ const trackingData = {
   }
 };
 
+const demoPickup = sessionStorage.getItem("nl-demo-pickup-at");
+if (demoPickup) {
+  trackingData["TEST-ODBER-001"].status = "Prevzatá zákazníkom";
+  trackingData["TEST-ODBER-001"].currentLocation = "Prevzatá zákazníkom – Sklad Žilina";
+  trackingData["TEST-ODBER-001"].pickup.pickedUpAt = demoPickup;
+}
+
+function addPersonalNotification(number, message) {
+  const account = JSON.parse(sessionStorage.getItem("nl-current-account") || "null");
+  if (account?.type !== "personal" || account.login !== "demo.osoba" ||
+      !["TEST-001", "TEST-002", "TEST-004", "TEST-ODBER-001"].includes(number)) return;
+  const key = `nl-personal-notifications:${account.login}`;
+  const notifications = JSON.parse(sessionStorage.getItem(key) || "[]");
+  notifications.push({ text: `${number}: ${message}`, read: false });
+  sessionStorage.setItem(key, JSON.stringify(notifications));
+}
+
 const trackingForm = document.querySelector("#tracking-form");
 if (trackingForm) {
   const trackingInput = document.querySelector("#tracking-number");
@@ -872,8 +889,11 @@ if (trackingForm) {
   function restoreDeliveryForm() {
     const result = trackingData[activeTrackingNumber];
     const saved = savedDeliveries[activeTrackingNumber] || {};
-    const method = saved.method || result.deliveryMethod;
-    const address = saved.address || (method === "branch" ? result.branch.pickupAddress : result.deliveryAddress) || "";
+    const account = JSON.parse(sessionStorage.getItem("nl-current-account") || "null");
+    const state = account?.type === "personal" ? JSON.parse(sessionStorage.getItem(`nl-personal:${account.login}`) || "null") : null;
+    const preferredAddress = state?.addresses?.find((item) => item.default)?.address;
+    const method = saved.method || state?.preferences?.method || result.deliveryMethod;
+    const address = saved.address || (method === "branch" ? result.branch.pickupAddress : preferredAddress || result.deliveryAddress) || "";
     document.querySelector("#delivery-method").value = method;
     document.querySelector("#delivery-address").value = address;
     document.querySelector("#delivery-date").value =
@@ -914,6 +934,12 @@ if (trackingForm) {
     renderTracking(number, result);
   });
 
+  const requestedTrackingNumber = new URLSearchParams(location.search).get("tracking");
+  if (requestedTrackingNumber && Object.hasOwn(trackingData, requestedTrackingNumber)) {
+    trackingInput.value = requestedTrackingNumber;
+    trackingForm.requestSubmit();
+  }
+
   trackingInput.addEventListener("input", () => {
     activeTrackingNumber = "";
     trackingContent.hidden = true;
@@ -940,6 +966,8 @@ if (trackingForm) {
     result.status = "Prevzatá zákazníkom";
     result.currentLocation = `${result.status} – ${result.pickup.warehouseName}`;
     result.pickup.pickedUpAt = new Date().toISOString();
+    sessionStorage.setItem("nl-demo-pickup-at", result.pickup.pickedUpAt);
+    addPersonalNotification(activeTrackingNumber, "Zásielka bola v ukážke označená ako prevzatá.");
     renderTracking(activeTrackingNumber, result, false);
   });
 
@@ -996,6 +1024,7 @@ if (trackingForm) {
       return;
     }
     savedDeliveries[activeTrackingNumber] = updatedDelivery;
+    addPersonalNotification(activeTrackingNumber, "Zmena doručenia bola uložená v tomto prehliadači.");
     deliveryStorageError = "";
     renderTracking(activeTrackingNumber, trackingData[activeTrackingNumber]);
     deliveryForm.hidden = false;

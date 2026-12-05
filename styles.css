@@ -25,6 +25,15 @@ html { scroll-behavior: smooth; scroll-padding-top: 118px; }
 .account-type-card span { display: grid; gap: 4px; }
 .account-type-card small { color: var(--muted); font-weight: 400; }
 [data-account-field][hidden] { display: none; }
+.personal-layout { display: grid; gap: 20px; }
+.personal-layout .data-card { scroll-margin-top: 130px; }
+.personal-layout form { margin-top: 18px; }
+.personal-layout form > label { display: block; margin: 12px 0; }
+.personal-layout form > label input[type="checkbox"] { width: auto; min-height: 0; }
+.personal-layout .form-grid { margin-bottom: 16px; }
+.personal-item { border-top: 1px solid var(--line); padding: 16px 0; overflow-wrap: anywhere; }
+.personal-item h3, .personal-item p { margin: 0 0 8px; }
+.personal-item .form-actions { justify-content: flex-start; }
 body {
   min-width: 320px;
   min-height: 100vh;
