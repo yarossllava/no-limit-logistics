@@ -47,10 +47,9 @@
           <form class="tracking-form tracking-form-card" id="tracking-form" novalidate>
             <label for="tracking-number">Číslo zásielky</label>
             <div class="tracking-controls">
-              <input id="tracking-number" name="tracking-number" type="text" autocomplete="off" placeholder="napr. TEST-001">
+              <input id="tracking-number" name="tracking-number" type="text" autocomplete="off" placeholder="napr. 101">
               <button class="button button-primary" type="submit">Sledovať</button>
             </div>
-            <p class="tracking-demo-hint">Scenár osobného odberu: <strong>TEST-ODBER-001</strong></p>
           </form>
         </div>
         <article class="tracking-card" id="tracking-result" aria-live="polite" aria-label="Výsledok sledovania zásielky" tabindex="-1">
@@ -257,7 +256,7 @@
                 <img src="img/images/flotila/dodavka.png" alt="Doručovacia dodávka prechádza mestom" width="1671" height="941" loading="lazy" decoding="async">
               </div>
               <div class="fleet-gallery-slide" role="group" aria-roledescription="snímka" aria-label="4 z 5">
-                <img src="img/images/flotila/nakladne-vozidlo.png" alt="Nakladanie paliet do nákladného vozidla vysokozdvižným vozíkom" width="1671" height="941" loading="lazy" decoding="async">
+                <img src="img/images/flotila/nakladne-vozidlo.png" alt="Vysokozdvižný vozík nakladá palety do vozidla pristaveného k rampe cez vyrovnávací mostík" width="1554" height="1012" loading="lazy" decoding="async">
               </div>
               <div class="fleet-gallery-slide" role="group" aria-roledescription="snímka" aria-label="5 z 5">
                 <img src="img/images/flotila/sklad.png" alt="Pracovníci a vysokozdvižný vozík medzi regálmi v sklade" width="1670" height="941" loading="lazy" decoding="async">
@@ -275,8 +274,10 @@
                 <button type="button" data-gallery-index="4" aria-label="Fotografia 5 z 5" aria-controls="fleet-gallery-viewport"></button>
               </div>
               <button type="button" class="fleet-gallery-arrow" data-gallery-next aria-label="Nasledujúca fotografia" aria-controls="fleet-gallery-viewport">→</button>
+              <button type="button" class="fleet-gallery-arrow fleet-gallery-toggle" data-gallery-toggle data-playing="true" aria-label="Pozastaviť automatické posúvanie" title="Pozastaviť automatické posúvanie" aria-controls="fleet-gallery-viewport">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path class="fleet-gallery-pause-icon" d="M7 5h4v14H7zM14 5h4v14h-4z"/><path class="fleet-gallery-play-icon" d="M8 5v14l11-7z"/></svg>
+              </button>
             </div>
-            <button type="button" class="fleet-gallery-toggle" data-gallery-toggle aria-controls="fleet-gallery-viewport">Pozastaviť automatické posúvanie</button>
           </div>
         </div>
       </div>

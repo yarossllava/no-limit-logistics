@@ -9,7 +9,7 @@ if (sharedFooter) {
           <span class="locations-card-icon" aria-hidden="true">
             <svg viewBox="0 0 24 24"><path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3V6Z"/><path d="M9 3v15m6-12v15"/></svg>
           </span>
-          <span class="locations-card-copy"><strong>Kde nás nájdete?</strong><small>Štyri lokality na interaktívnej mape</small></span>
+          <span class="locations-card-copy"><strong>Kde nás nájdete?</strong></span>
           <svg class="locations-card-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
         </button>
         <dialog class="locations-dialog" id="locations-dialog" aria-labelledby="locations-title">
@@ -95,32 +95,7 @@ if (sharedFooter) {
       </div>
     </div>`;
 
-  const locations = {
-    headquarters: {
-      name: "Sídlo spoločnosti",
-      address: "Senecká cesta 2/A, Ivanka pri Dunaji",
-      lat: 48.1890932,
-      lon: 17.2262322
-    },
-    zilina: {
-      name: "Sklad Žilina",
-      address: "SNP 170, Strečno",
-      lat: 49.1849395,
-      lon: 18.8545447
-    },
-    "banska-bystrica": {
-      name: "Sklad Banská Bystrica",
-      address: "Zvolenská cesta 23",
-      lat: 48.7072288,
-      lon: 19.1396832
-    },
-    kosice: {
-      name: "Logistické centrum Košice",
-      address: "Andreja Kvasa 1678/3",
-      lat: 48.675357,
-      lon: 21.225941
-    }
-  };
+  const locations = window.NoLimitCompanyLocations || {};
 
   const map = document.querySelector("#locations-map");
   const locationsDialog = document.querySelector("#locations-dialog");
@@ -389,6 +364,7 @@ if (sharedFooter) {
   scheduleRender();
 }
 
+if (window === window.top && !document.querySelector("#assistant-launcher") && !document.querySelector("#assistant-dialog")) {
 const assistantCategories = [
   {
     title: "Doručenie zásielky",
@@ -413,12 +389,20 @@ const assistantCategories = [
   {
     title: "Môj No Limit",
     questions: [
-      { id: "zone-for-whom", title: "Pre koho je zákaznícka zóna určená?" },
-      { id: "sign-in", title: "Ako sa prihlásim?" },
-      { id: "orders", title: "Kde nájdem svoje objednávky?" },
-      { id: "stock", title: "Ako skontrolujem svoje skladové zásoby?" },
-      { id: "minimum-stock", title: "Čo znamená minimálny limit zásob?" },
-      { id: "returns", title: "Kde nájdem vrátený tovar?" }
+      { id: "zone-for-whom", title: "Pre koho je zákaznícka zóna určená?", audiences: ["guest"] },
+      { id: "sign-in", title: "Ako sa prihlásim?", audiences: ["guest"] },
+      { id: "register", title: "Ako si vytvorím účet?", audiences: ["guest"] },
+      { id: "my-shipments", title: "Kde nájdem svoje zásielky?", audiences: ["personal"] },
+      { id: "shipment-history", title: "Kde nájdem históriu zásielok?", audiences: ["personal"] },
+      { id: "addresses", title: "Ako spravujem adresy a preferencie doručenia?", audiences: ["personal"] },
+      { id: "notifications", title: "Kde nájdem upozornenia?", audiences: ["personal"] },
+      { id: "personal-profile", title: "Ako upravím svoje údaje?", audiences: ["personal"] },
+      { id: "orders", title: "Kde nájdem svoje objednávky?", audiences: ["business"] },
+      { id: "stock", title: "Ako skontrolujem svoje skladové zásoby?", audiences: ["business"] },
+      { id: "minimum-stock", title: "Čo znamená minimálny limit zásob?", audiences: ["business"] },
+      { id: "returns", title: "Kde nájdem vrátený tovar?", audiences: ["business"] },
+      { id: "transports", title: "Kde nájdem svoje prepravy?", audiences: ["business"] },
+      { id: "business-profile", title: "Ako upravím firemné údaje?", audiences: ["business"] }
     ]
   },
   {
@@ -433,8 +417,8 @@ const assistantCategories = [
 const assistantAnswers = {
   "parcel-location": {
     paragraphs: [
-      "1. V sekcii „Sledovanie zásielky“ zadajte číslo do poľa „Číslo zásielky“. 2. Stlačte „Sledovať“. Na ukážku osobného odberu použite TEST-ODBER-001.",
-      "Ak sa záznam nezobrazí, porovnajte číslo s potvrdením od odosielateľa. Prototyp zobrazuje len pripravené testovacie záznamy, nie živú polohu; pri reálnej zásielke kontaktujte dopravcu a uveďte číslo zásielky."
+      "1. V sekcii „Sledovanie zásielky“ zadajte číslo do poľa „Číslo zásielky“. 2. Stlačte „Sledovať“.",
+      "Ak sa záznam nezobrazí, porovnajte číslo s potvrdením od odosielateľa alebo kontaktujte podporu."
     ],
     actions: [{ label: "Otvoriť sledovanie zásielky", href: "index.html#tracking-form" }],
     followUps: ["parcel-eta", "parcel-issue"]
@@ -442,7 +426,7 @@ const assistantAnswers = {
   "parcel-eta": {
     paragraphs: [
       "1. V sekcii „Sledovanie zásielky“ zadajte „Číslo zásielky“ a stlačte „Sledovať“. 2. Vo výsledku skontrolujte „Predpokladané doručenie“ alebo „Aktualizovaný termín doručenia“. Pri osobnom odbere si pozrite čas pripravenia.",
-      "Termín sa zobrazí iba vtedy, ak ho obsahuje záznam. Prototyp neaktualizuje údaje od dopravcu; pri chýbajúcom alebo neaktuálnom termíne kontaktujte uvedenú pobočku."
+      "Termín sa zobrazí iba vtedy, ak ho obsahuje záznam. Pri chýbajúcom alebo neaktuálnom termíne kontaktujte uvedenú pobočku."
     ],
     actions: [{ label: "Skontrolovať zásielku", href: "index.html#tracking-form" }],
     followUps: ["parcel-location", "parcel-issue"]
@@ -450,15 +434,15 @@ const assistantAnswers = {
   "delivery-change": {
     paragraphs: [
       "1. V „Sledovanie zásielky“ zadajte číslo a stlačte „Sledovať“. 2. Pri stave „Prijatá“ alebo „V preprave“ stlačte „Upraviť doručenie“. 3. Upravte dostupné údaje a stlačte „Uložiť zmeny“.",
-      "Ak tlačidlo chýba, stav zásielky úpravu nepovoľuje. Potvrdenie v prototype uloží zmenu iba v tomto prehliadači; pri reálnej zásielke si zmenu potvrďte s dopravcom alebo pobočkou."
+      "Ak tlačidlo chýba, stav zásielky úpravu nepovoľuje. Zmenu si potvrďte s dopravcom alebo pobočkou."
     ],
     actions: [{ label: "Otvoriť sledovanie zásielky", href: "index.html#tracking-form" }],
     followUps: ["delivery-blocked", "parcel-issue"]
   },
   "delivery-blocked": {
     paragraphs: [
-      "1. V „Sledovanie zásielky“ zadajte číslo a stlačte „Sledovať“. 2. Skontrolujte stav. Tlačidlo „Upraviť doručenie“ je v prototype dostupné iba pri stavoch „Prijatá“ a „V preprave“.",
-      "Pri stavoch „V doručovaní“ a „Doručená“ zmena nie je dostupná. Ide o pravidlo prototypu; pri reálnej zásielke kontaktujte pobočku z detailu alebo podporu a uveďte číslo zásielky."
+      "1. V „Sledovanie zásielky“ zadajte číslo a stlačte „Sledovať“. 2. Skontrolujte stav. Tlačidlo „Upraviť doručenie“ je dostupné pri stavoch „Prijatá“ a „V preprave“.",
+      "Pri stavoch „V doručovaní“ a „Doručená“ zmena nie je dostupná. Kontaktujte pobočku z detailu alebo podporu a uveďte číslo zásielky."
     ],
     actions: [{ label: "Pozrieť stav zásielky", href: "index.html#tracking-form" }],
     followUps: ["delivery-change", "support"]
@@ -466,7 +450,7 @@ const assistantAnswers = {
   "parcel-issue": {
     paragraphs: [
       "1. Vyhľadajte zásielku cez „Číslo zásielky“ a „Sledovať“. 2. Pri meškaní skontrolujte posledný stav a aktualizovaný termín. Ak sa nenašla, porovnajte číslo s potvrdením od odosielateľa.",
-      "Prototyp nie je napojený na živý systém. Ak problém trvá, kontaktujte odosielateľa alebo pobočku pri zásielke; podpore uveďte číslo zásielky a stručný opis problému."
+      "Ak problém trvá, kontaktujte odosielateľa alebo pobočku pri zásielke; podpore uveďte číslo zásielky a stručný opis problému."
     ],
     actions: [
       { label: "Otvoriť sledovanie zásielky", href: "index.html#tracking-form" },
@@ -476,11 +460,12 @@ const assistantAnswers = {
   },
   "personal-pickup": {
     paragraphs: [
-      "1. V „Sledovanie zásielky“ zadajte TEST-ODBER-001 a stlačte „Sledovať“. 2. V detaile skontrolujte „Výdajný sklad“, „Adresa“, „Otváracie hodiny“ a „Pokyny na prevzatie“. 3. Mapu otvoríte tlačidlom „Otvoriť mapu výdajného skladu“.",
-      "Tlačidlo „Simulovať prevzatie zásielky“ zmení iba demo stav na „Prevzatá zákazníkom“. Ak sa údaje nezobrazia, overte číslo zásielky; prototyp nepotvrdzuje skutočný výdaj."
+      "1. V „Sledovanie zásielky“ vyhľadajte svoju zásielku. 2. V detaile skontrolujte výdajný sklad, adresu, otváracie hodiny a pokyny na prevzatie. 3. Mapu otvoríte tlačidlom „Otvoriť mapu výdajného skladu“.",
+      "Ak sa údaje nezobrazia, overte číslo zásielky alebo kontaktujte podporu."
     ],
     actions: [
-      { label: "Otvoriť demo zásielku", href: "index.html#tracking-form" },
+      { label: "Otvoriť sledovanie zásielky", href: "index.html#tracking-form" },
+      { label: "Zobraziť mapu skladov", type: "map" },
       { label: "Zobraziť mapu skladu Žilina", type: "map", location: "zilina" }
     ],
     followUps: ["parcel-location", "warehouse-map"]
@@ -522,51 +507,93 @@ const assistantAnswers = {
   },
   "zone-for-whom": {
     paragraphs: [
-      "Osobný účet zobrazuje priradené demo zásielky, históriu, adresy a upozornenia. Firemný účet ponúka objednávky, prepravy a podľa služieb aj sklad a vratky.",
-      "Pri registrácii vyberte osobný alebo firemný účet. Sledovanie zásielky aj objednanie prepravy zostávajú dostupné bez registrácie. Všetky účty sú iba nezabezpečenou ukážkou."
+      "Osobný účet ponúka prehľad priradených zásielok, históriu, adresy a upozornenia. Firemný účet poskytuje objednávky, prepravy a podľa využívaných služieb aj sklad a vratky.",
+      "Pri registrácii si vyberte typ účtu. Sledovanie zásielky aj objednanie prepravy zostávajú dostupné bez registrácie."
     ],
     actions: [{ label: "Otvoriť Môj No Limit", href: "moje-no-limit.html" }],
-    followUps: ["sign-in", "orders", "stock"]
+    followUps: ["sign-in", "register"]
   },
   "sign-in": {
     paragraphs: [
-      "1. Otvorte „Môj No Limit“. 2. Zadajte demo login alebo registračný e-mail a heslo Demo123!. 3. Stlačte „Prihlásiť sa“. Osobná ukážka má login demo.osoba, firemná demo.logistika.",
-      "Pri registrácii zvoľte typ účtu a použite iba vymyslené údaje s e-mailom .test a ukážkové heslo Demo123!. Nový účet platí v aktuálnej karte a nedostane cudzie zásielky ani zásoby."
+      "1. Otvorte „Môj No Limit“. 2. Zadajte prihlasovacie údaje. 3. Stlačte „Prihlásiť sa“. Podľa typu účtu sa otvorí osobná alebo firemná zóna.",
+      "Ak účet ešte nemáte, môžete si ho vytvoriť cez registráciu."
     ],
     actions: [{ label: "Otvoriť prihlásenie", href: "moje-no-limit.html" }],
-    followUps: ["zone-for-whom", "orders", "stock"]
+    followUps: ["zone-for-whom", "register"]
+  },
+  register: {
+    paragraphs: [
+      "1. Otvorte registráciu. 2. Vyberte osobný alebo firemný účet. 3. Vyplňte požadované údaje a potvrďte registráciu.",
+      "Po vytvorení účtu pokračujte na prihlasovaciu stránku."
+    ],
+    actions: [{ label: "Otvoriť registráciu", href: "registracia.html" }],
+    followUps: ["zone-for-whom", "sign-in"]
+  },
+  "my-shipments": {
+    paragraphs: ["V osobnom účte otvorte „Moje zásielky“. Nájdete tam priradené zásielky, ich stav, polohu a dostupný termín. Z detailu môžete podľa stavu upraviť doručenie alebo pozrieť informácie o osobnom odbere."],
+    actions: [{ label: "Otvoriť moje zásielky", href: "osobny-ucet.html#moje-zasielky" }],
+    followUps: ["shipment-history", "notifications", "delivery-change"]
+  },
+  "shipment-history": {
+    paragraphs: ["V osobnom účte otvorte „História“. Nájdete tam doručené a prevzaté zásielky aj odkazy na ich detail."],
+    actions: [{ label: "Otvoriť históriu", href: "osobny-ucet.html#historia" }],
+    followUps: ["my-shipments", "addresses"]
+  },
+  addresses: {
+    paragraphs: ["V osobnom účte otvorte „Moje adresy“. Môžete pridať, upraviť alebo odstrániť adresu a nastaviť predvolenú adresu, spôsob doručenia, preferovaný čas a odberné miesto. Preferovaný čas nie je garantovaný."],
+    actions: [{ label: "Otvoriť moje adresy", href: "osobny-ucet.html#moje-adresy" }],
+    followUps: ["personal-profile", "my-shipments"]
+  },
+  notifications: {
+    paragraphs: ["V časti „Moje zásielky“ otvorte tlačidlo „Upozornenia“. Nájdete tam správy súvisiace so zásielkami a môžete ich označiť ako prečítané."],
+    actions: [{ label: "Otvoriť moje zásielky", href: "osobny-ucet.html#moje-zasielky" }],
+    followUps: ["my-shipments", "shipment-history"]
+  },
+  "personal-profile": {
+    paragraphs: ["V osobnom účte otvorte „Môj účet“, upravte osobné alebo kontaktné údaje a stlačte „Uložiť údaje“."],
+    actions: [{ label: "Otvoriť môj účet", href: "osobny-ucet.html#moj-ucet" }],
+    followUps: ["addresses", "my-shipments"]
   },
   orders: {
     paragraphs: [
-      "1. Prihláste sa v „Môj No Limit“. 2. Otvorte „Objednávky“. 3. Vyhľadajte číslo alebo zvoľte filter stavu. 4. Kliknite na „Označený problém“, ak chcete zobraziť príčinu a odporúčaný postup.",
-      "Zoznam obsahuje pripravené testovacie objednávky, nie živé objednávky e-shopu. Ak sa zobrazí prihlásenie, prihláste sa cez „Môj No Limit“ a otvorte „Objednávky“ znova."
+      "1. Vo firemnej zóne otvorte „Objednávky“. 2. Vyhľadajte číslo alebo zvoľte filter stavu. 3. Kliknite na „Označený problém“, ak chcete zobraziť príčinu a odporúčaný postup."
     ],
     actions: [{ label: "Otvoriť objednávky", href: "objednavky.html" }],
-    followUps: ["sign-in", "stock", "returns"]
+    followUps: ["stock", "returns", "transports"]
   },
   stock: {
     paragraphs: [
-      "1. Prihláste sa do „Môj No Limit“. 2. Otvorte „Sklad“ — nadpis stránky je „Moje skladové zásoby“. 3. Vyhľadajte názov alebo kód, prípadne vo filtri „Filtrovať zásoby“ zvoľte „Nízke zásoby“.",
-      "Zásoby sa zobrazujú iba pri účte s aktívnou skladovacou službou. Demo účet demo.logistika ju má aktivovanú; ak sklad nevidíte, overte účet alebo sa prihláste znova. Množstvá sú ukážkové."
+      "1. Vo firemnej zóne otvorte „Sklad“ — nadpis stránky je „Moje skladové zásoby“. 2. Vyhľadajte názov alebo kód, prípadne vo filtri „Filtrovať zásoby“ zvoľte „Nízke zásoby“.",
+      "Zásoby predstavujú tovar vašej firmy a zobrazujú sa pri aktívnej skladovacej službe."
     ],
     actions: [{ label: "Otvoriť skladové zásoby", href: "sklad.html" }],
-    followUps: ["minimum-stock", "sign-in", "orders"]
+    followUps: ["minimum-stock", "orders", "transports"]
   },
   "minimum-stock": {
     paragraphs: [
       "1. V sekcii „Sklad“ skontrolujte pri položke „Minimálny limit“. 2. Ak zásoba klesne pod túto hranicu, položka sa označí ako nízka a nájdete ju cez „Filtrovať zásoby“ → „Nízke zásoby“.",
-      "Limit je upozornenie, nie automatické doobjednanie ani doplnenie tovaru. Ak položku nevidíte, skontrolujte filter a aktívnu skladovaciu službu; zásoby v prototype sú ukážkové."
+      "Limit je upozornenie, nie automatické doobjednanie ani doplnenie tovaru. Ak položku nevidíte, skontrolujte filter a aktívnu skladovaciu službu."
     ],
     actions: [{ label: "Otvoriť skladové zásoby", href: "sklad.html" }],
     followUps: ["stock", "orders"]
   },
   returns: {
     paragraphs: [
-      "1. Prihláste sa do „Môj No Limit“. 2. V klientskej navigácii otvorte „Vratky“. 3. Skontrolujte číslo vratky, súvisiacu objednávku a stav spracovania.",
-      "„Vratky“ je prehľad, nie formulár na založenie vratky. Ak záznam chýba, overte objednávku v sekcii „Objednávky“ a kontaktujte podporu. Údaje nie sú prepojené so živým skladom ani dopravcom."
+      "1. Vo firemnej zóne otvorte „Vratky“. 2. Skontrolujte číslo vratky, súvisiacu objednávku a stav spracovania.",
+      "„Vratky“ je prehľad, nie formulár na založenie vratky. Ak záznam chýba, overte objednávku v sekcii „Objednávky“ a kontaktujte podporu."
     ],
     actions: [{ label: "Otvoriť vratky", href: "vratky.html" }],
-    followUps: ["orders", "sign-in", "support"]
+    followUps: ["orders", "transports", "support"]
+  },
+  transports: {
+    paragraphs: ["Vo firemnej zóne otvorte „Prepravy“. Pri každej preprave nájdete dostupný stav, polohu, termín a kontakt."],
+    actions: [{ label: "Otvoriť prepravy", href: "prepravy.html" }],
+    followUps: ["orders", "book-transport", "support"]
+  },
+  "business-profile": {
+    paragraphs: ["Vo firemnej zóne otvorte „Účet“, upravte firemné a kontaktné údaje a uložte zmeny. Názov firmy a e-mail sa predvyplnia pri objednávaní prepravy."],
+    actions: [{ label: "Otvoriť firemný účet", href: "ucet.html" }],
+    followUps: ["orders", "transports"]
   },
   "warehouse-map": {
     paragraphs: [
@@ -579,7 +606,7 @@ const assistantAnswers = {
   support: {
     paragraphs: [
       "1. V pätičke nájdite sekciu „Telefón“ alebo „E-mail“ a kliknite na číslo alebo adresu. 2. Pri zásielke či objednávke uveďte číslo a stručný opis problému. Zverejnené hodiny sú utorok – piatok 11:00–19:00 a sobota 09:00–15:00; nedeľa a pondelok sú zatvorené.",
-      "Telefón, e-mail aj otváracie hodiny sú údaje prototypu, nie napojená zákaznícka podpora. Ak potrebujete pomoc so zásielkou, priložte jej číslo; s prepravou uveďte trasu nakládky a vykládky."
+      "Ak potrebujete pomoc so zásielkou, priložte jej číslo; pri preprave uveďte trasu nakládky a vykládky."
     ],
     actions: [
       { label: "Otvoriť kontakty", href: "index.html#footer-contact" },
@@ -630,6 +657,29 @@ let assistantHistory = [{ type: "home" }];
 let assistantStarted = false;
 let assistantTypingRun = null;
 let assistantStatusFrame = 0;
+let assistantAccountType = readAssistantAccountType();
+
+function readAssistantAccountType() {
+  const stored = sessionStorage.getItem("nl-current-account");
+  if (!stored) return "guest";
+  try {
+    const account = JSON.parse(stored);
+    if (!account || typeof account.login !== "string") return "guest";
+    return account.type === "personal" ? "personal" : "business";
+  } catch (error) {
+    if (!(error instanceof SyntaxError)) throw error;
+    console.warn("Stav účtu asistenta sa nepodarilo načítať.", error);
+    return "guest";
+  }
+}
+
+function findAssistantQuestion(id) {
+  return assistantCategories.flatMap((category) => category.questions).find((question) => question.id === id);
+}
+
+function isAssistantQuestionAvailable(question) {
+  return Boolean(question && (!question.audiences || question.audiences.includes(assistantAccountType)));
+}
 
 function assistantElement(tag, className, text) {
   const element = document.createElement(tag);
@@ -891,7 +941,8 @@ function addAssistantMessage(paragraphs, {
   quickReplies = [],
   quickReplyLabel = "",
   typing = false,
-  persist = true
+  persist = true,
+  view = null
 } = {}) {
   // Keep the original numbered text in storage and display each step on its own line.
   const displayParagraphs = paragraphs.map((paragraph) => paragraph.startsWith("1. ")
@@ -903,7 +954,8 @@ function addAssistantMessage(paragraphs, {
       paragraphs: [...paragraphs],
       actions: actions.map((action) => ({ ...action })),
       quickReplies: quickReplies.map((choice) => ({ ...choice })),
-      quickReplyLabel
+      quickReplyLabel,
+      view
     });
     saveAssistantConversation();
   }
@@ -938,43 +990,68 @@ function categoryChoices() {
 
 function questionChoices(ids) {
   return ids.map((id) => {
-    const question = assistantCategories.flatMap((category) => category.questions).find((item) => item.id === id);
-    return question ? { type: "question", id, title: question.title } : null;
+    const question = findAssistantQuestion(id);
+    return isAssistantQuestionAvailable(question) ? { type: "question", id, title: question.title } : null;
   }).filter(Boolean);
+}
+
+function assistantViewMessage(view) {
+  if (view?.type === "home") {
+    return {
+      paragraphs: ["Dobrý deň, som No Limit asistent. Vyberte si tému a pomôžem vám s konkrétnym postupom."],
+      quickReplies: categoryChoices(),
+      quickReplyLabel: "Témy"
+    };
+  }
+  if (view?.type === "category" && assistantCategories[view.index]) {
+    const category = assistantCategories[view.index];
+    return {
+      paragraphs: [`Čo vás zaujíma v téme „${category.title}“?`],
+      quickReplies: questionChoices(category.questions.map((question) => question.id))
+    };
+  }
+  if ((view?.type === "answer" || view?.type === "followups") && assistantAnswers[view.id]) {
+    const answer = assistantAnswers[view.id];
+    if (!isAssistantQuestionAvailable(findAssistantQuestion(view.id))) {
+      return { paragraphs: ["Táto téma nie je pre aktuálny účet dostupná. Vyberte si inú otázku v hlavnom menu."] };
+    }
+    if (view.type === "followups") {
+      return { paragraphs: ["K tejto téme môžete pokračovať:"], quickReplies: questionChoices(answer.followUps) };
+    }
+    const personalShipment = assistantAccountType === "personal" &&
+      ["parcel-location", "parcel-eta", "delivery-change", "personal-pickup"].includes(view.id);
+    return {
+      paragraphs: personalShipment
+        ? [...answer.paragraphs, "Priradené zásielky nájdete aj v osobnom účte v časti „Moje zásielky“."]
+        : answer.paragraphs,
+      actions: personalShipment
+        ? [{ label: "Otvoriť moje zásielky", href: "osobny-ucet.html#moje-zasielky" }, ...answer.actions]
+        : answer.actions,
+      quickReplies: questionChoices(personalShipment ? ["my-shipments", ...answer.followUps] : answer.followUps),
+      quickReplyLabel: "Môžem pomôcť aj s týmto"
+    };
+  }
+  return { paragraphs: ["Predchádzajúca odpoveď už nie je aktuálna. Vyberte si otázku v hlavnom menu."] };
+}
+
+function appendAssistantView(view, typing = false) {
+  const { paragraphs, ...options } = assistantViewMessage(view);
+  addAssistantMessage(paragraphs, { ...options, typing, view });
 }
 
 function appendHomePrompt() {
   assistantStarted = true;
-  addAssistantMessage(
-    ["Dobrý deň, som No Limit asistent. Vyberte si tému a pomôžem vám s konkrétnym postupom."],
-    { quickReplies: categoryChoices(), quickReplyLabel: "Témy" }
-  );
+  appendAssistantView({ type: "home" });
 }
 
 function appendCategoryPrompt(index) {
-  const category = assistantCategories[index];
-  if (!category) return;
-  addAssistantMessage(
-    [`Čo vás zaujíma v téme „${category.title}“?`],
-    {
-      quickReplies: category.questions.map((question) => ({
-        type: "question",
-        id: question.id,
-        title: question.title
-      }))
-    }
-  );
+  if (assistantCategories[index]) appendAssistantView({ type: "category", index });
 }
 
 function appendQuestionAnswer(id) {
-  const answer = assistantAnswers[id];
-  if (!answer) return;
-  addAssistantMessage(answer.paragraphs, {
-    actions: answer.actions,
-    quickReplies: questionChoices(answer.followUps),
-    quickReplyLabel: "Môžem pomôcť aj s týmto",
-    typing: true
-  });
+  if (isAssistantQuestionAvailable(findAssistantQuestion(id)) && assistantAnswers[id]) {
+    appendAssistantView({ type: "answer", id }, true);
+  }
 }
 
 function finishAssistantTyping(announce = true) {
@@ -987,11 +1064,7 @@ function replayAssistantView(view) {
   } else if (view.type === "category") {
     appendCategoryPrompt(view.index);
   } else {
-    const answer = assistantAnswers[view.id];
-    if (!answer) return;
-    addAssistantMessage(["K tejto téme môžete pokračovať:"], {
-      quickReplies: questionChoices(answer.followUps)
-    });
+    appendAssistantView({ type: "followups", id: view.id });
   }
 }
 
@@ -1009,23 +1082,46 @@ function restoreAssistantConversation() {
   const isOpen = assistantStarted && sessionStorage.getItem(assistantOpenKey) === "true";
   assistantDialog?.toggleAttribute("open", isOpen);
   assistantLauncher?.setAttribute("aria-expanded", String(isOpen));
-  assistantTranscript.forEach((entry) => {
+  let lastUserText = "";
+  assistantTranscript = assistantTranscript.map((entry) => {
     if (entry.type === "user") {
+      lastUserText = entry.text;
       addUserMessage(entry.text, { persist: false });
-    } else {
-      addAssistantMessage(entry.paragraphs, {
-        actions: entry.actions,
-        quickReplies: entry.quickReplies,
-        quickReplyLabel: entry.quickReplyLabel,
-        persist: false
-      });
+      return entry;
     }
+    let view = entry.view;
+    if (!view) {
+      if (entry.paragraphs[0]?.startsWith("Dobrý deň, som No Limit asistent.")) {
+        view = { type: "home" };
+      } else if (entry.paragraphs[0]?.startsWith("Čo vás zaujíma v téme")) {
+        view = { type: "category", index: assistantCategories.findIndex((category) =>
+          entry.paragraphs[0].includes(`„${category.title}“`)) };
+      } else if (!entry.paragraphs[0]?.startsWith("K tejto téme môžete pokračovať:")) {
+        const question = assistantCategories.flatMap((category) => category.questions)
+          .find((item) => item.title === lastUserText);
+        if (question) view = { type: "answer", id: question.id };
+      }
+    }
+    if (!view) view = { type: "unavailable" };
+    const { paragraphs, actions = [], quickReplies = [], quickReplyLabel = "" } = assistantViewMessage(view);
+    addAssistantMessage(paragraphs, { actions, quickReplies, quickReplyLabel, persist: false });
+    return { type: "assistant", paragraphs, actions, quickReplies, quickReplyLabel, view };
   });
+  if (saved) saveAssistantConversation();
   updateAssistantNavigation();
   scrollAssistantToLatest();
 }
 
+function syncAssistantAccount() {
+  const accountType = readAssistantAccountType();
+  if (accountType === assistantAccountType) return false;
+  assistantAccountType = accountType;
+  restoreAssistantConversation();
+  return true;
+}
+
 assistantLauncher?.addEventListener("click", () => {
+  syncAssistantAccount();
   if (!assistantDialog || assistantDialog.open) return;
   if (!assistantStarted) appendHomePrompt();
   assistantDialog.show();
@@ -1076,6 +1172,7 @@ assistantDialog?.addEventListener("cancel", (event) => {
   closeAssistant();
 });
 assistantContent?.addEventListener("click", (event) => {
+  if (syncAssistantAccount()) return;
   if (!(event.target instanceof Element)) return;
   if (assistantTypingRun?.bubble.contains(event.target)) {
     finishAssistantTyping();
@@ -1096,8 +1193,8 @@ assistantContent?.addEventListener("click", (event) => {
   const questionChoice = event.target.closest("[data-assistant-question]");
   if (questionChoice) {
     const id = questionChoice.dataset.assistantQuestion;
-    const question = assistantCategories.flatMap((category) => category.questions).find((item) => item.id === id);
-    if (!question || !assistantAnswers[id]) return;
+    const question = findAssistantQuestion(id);
+    if (!isAssistantQuestionAvailable(question) || !assistantAnswers[id]) return;
     assistantHistory.push({ type: "answer", id });
     addUserMessage(question.title);
     updateAssistantNavigation();
@@ -1138,6 +1235,12 @@ assistantContent?.addEventListener("touchmove", () => {
 }, { passive: true });
 
 restoreAssistantConversation();
-window.addEventListener("pageshow", (event) => {
-  if (event.persisted) restoreAssistantConversation();
+window.addEventListener("nl-account-changed", syncAssistantAccount);
+window.addEventListener("storage", (event) => {
+  if (event.storageArea === sessionStorage && event.key === "nl-current-account") syncAssistantAccount();
 });
+window.addEventListener("focus", syncAssistantAccount);
+window.addEventListener("pageshow", (event) => {
+  if (!syncAssistantAccount() && event.persisted) restoreAssistantConversation();
+});
+}

@@ -14,7 +14,10 @@ if (fleetGallery) {
   let playing = !reducedMotion.matches;
   let visible = !("IntersectionObserver" in window);
   let hovered = false;
+  let allowWhileHovered = false;
   let timer = 0;
+  let animationFrame = 0;
+  let wrapTransition = null;
   let togglePointerState = null;
 
   function updateControls() {
@@ -23,20 +26,51 @@ if (fleetGallery) {
       if (index === currentIndex) dot.setAttribute("aria-current", "true");
       else dot.removeAttribute("aria-current");
     });
-    toggle.textContent = playing ? "Pozastaviť automatické posúvanie" : "Spustiť automatické posúvanie";
+    const label = playing ? "Pozastaviť automatické posúvanie" : "Spustiť automatické posúvanie";
+    toggle.setAttribute("aria-label", label);
+    toggle.title = label;
+    toggle.dataset.playing = String(playing);
     track.setAttribute("aria-live", playing ? "off" : "polite");
   }
 
   function scheduleRotation() {
-    window.clearTimeout(timer);
-    if (!playing || !visible || hovered || document.hidden) return;
+    if (!playing || !visible || (hovered && !allowWhileHovered) || document.hidden) {
+      window.clearTimeout(timer);
+      timer = 0;
+      return;
+    }
+    if (timer) return;
     timer = window.setTimeout(() => {
+      timer = 0;
       showSlide(currentIndex + 1);
       scheduleRotation();
-    }, 8000);
+    }, 4000);
+  }
+
+  function finishWrap(reachedTarget) {
+    if (!wrapTransition) return;
+    const { slide, backwards, target } = wrapTransition;
+    const selected = reachedTarget ? target : backwards
+      ? (viewport.scrollLeft < viewport.clientWidth / 2 ? slides.length - 1 : 0)
+      : (viewport.scrollLeft >= (slides.length - 1.5) * viewport.clientWidth ? 0 : slides.length - 1);
+    if (backwards) track.append(slide);
+    else track.prepend(slide);
+    wrapTransition = null;
+    viewport.scrollLeft = selected * viewport.clientWidth;
+    currentIndex = selected;
+    updateControls();
+  }
+
+  function stopTransition() {
+    if (!animationFrame && !wrapTransition) return;
+    window.cancelAnimationFrame(animationFrame);
+    animationFrame = 0;
+    finishWrap(false);
+    viewport.style.scrollSnapType = "";
   }
 
   function pauseRotation() {
+    stopTransition();
     if (!playing) return;
     playing = false;
     updateControls();
@@ -44,11 +78,45 @@ if (fleetGallery) {
   }
 
   function showSlide(index) {
+    stopTransition();
     const target = (index + slides.length) % slides.length;
-    viewport.scrollTo({
-      left: target * viewport.clientWidth,
-      behavior: reducedMotion.matches ? "auto" : "smooth"
-    });
+    let end = target * viewport.clientWidth;
+    if (reducedMotion.matches) {
+      viewport.scrollTo({ left: end, behavior: "instant" });
+      currentIndex = target;
+      updateControls();
+      return;
+    }
+    const forwardsWrap = currentIndex === slides.length - 1 && target === 0;
+    const backwardsWrap = currentIndex === 0 && target === slides.length - 1;
+    viewport.style.scrollSnapType = "none";
+    if (forwardsWrap || backwardsWrap) {
+      const slide = slides[target];
+      wrapTransition = { slide, backwards: backwardsWrap, target };
+      if (backwardsWrap) {
+        track.prepend(slide);
+        viewport.scrollLeft = viewport.clientWidth;
+        end = 0;
+      } else {
+        track.append(slide);
+        viewport.scrollLeft = (slides.length - 2) * viewport.clientWidth;
+        end = (slides.length - 1) * viewport.clientWidth;
+      }
+    }
+    const start = viewport.scrollLeft;
+    const startTime = performance.now();
+    function animate(now) {
+      const progress = Math.max(0, Math.min((now - startTime) / 500, 1));
+      const eased = 1 - (1 - progress) ** 3;
+      viewport.scrollLeft = start + (end - start) * eased;
+      if (progress < 1) animationFrame = window.requestAnimationFrame(animate);
+      else {
+        animationFrame = 0;
+        finishWrap(true);
+        viewport.style.scrollSnapType = "";
+      }
+    }
+    animationFrame = window.requestAnimationFrame(animate);
   }
 
   previous.addEventListener("click", () => {
@@ -72,6 +140,8 @@ if (fleetGallery) {
   toggle.addEventListener("click", (event) => {
     playing = !(event.detail > 0 && togglePointerState !== null ? togglePointerState : playing);
     togglePointerState = null;
+    allowWhileHovered = playing && hovered;
+    if (!playing) stopTransition();
     updateControls();
     scheduleRotation();
   });
@@ -79,11 +149,13 @@ if (fleetGallery) {
   fleetGallery.addEventListener("pointerenter", (event) => {
     if (event.pointerType !== "mouse") return;
     hovered = true;
+    stopTransition();
     scheduleRotation();
   });
   fleetGallery.addEventListener("pointerleave", (event) => {
     if (event.pointerType !== "mouse") return;
     hovered = false;
+    allowWhileHovered = false;
     scheduleRotation();
   });
   fleetGallery.addEventListener("pointerdown", (event) => {
@@ -98,6 +170,7 @@ if (fleetGallery) {
     showSlide(currentIndex + (event.key === "ArrowRight" ? 1 : -1));
   });
   viewport.addEventListener("scroll", () => {
+    if (wrapTransition) return;
     if (!viewport.clientWidth) return;
     const index = Math.max(0, Math.min(slides.length - 1, Math.round(viewport.scrollLeft / viewport.clientWidth)));
     if (index === currentIndex) return;
@@ -105,15 +178,20 @@ if (fleetGallery) {
     updateControls();
   }, { passive: true });
   window.addEventListener("resize", () => {
+    stopTransition();
     viewport.scrollTo({ left: currentIndex * viewport.clientWidth, behavior: "instant" });
   });
-  document.addEventListener("visibilitychange", scheduleRotation);
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) stopTransition();
+    scheduleRotation();
+  });
   reducedMotion.addEventListener("change", (event) => {
     if (event.matches) pauseRotation();
   });
   if ("IntersectionObserver" in window) {
     new IntersectionObserver((entries) => {
       visible = entries[0].isIntersecting;
+      if (!visible) stopTransition();
       scheduleRotation();
     }, { threshold: 0.25 }).observe(fleetGallery);
   }

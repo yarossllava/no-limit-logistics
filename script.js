@@ -185,28 +185,68 @@ function normalizeLocationText(value) {
     .trim();
 }
 
-const companyLocationSuggestions = [
-  {
-    label: "Senecká cesta 2/A, 900 28 Ivanka pri Dunaji, Slovensko",
-    latitude: 48.1890932,
-    longitude: 17.2262322
-  },
-  {
-    label: "SNP 170, 013 24 Strečno, Slovensko",
-    latitude: 49.1849395,
-    longitude: 18.8545447
-  },
-  {
-    label: "Zvolenská cesta 23, 974 05 Banská Bystrica, Slovensko",
-    latitude: 48.7072288,
-    longitude: 19.1396832
-  },
-  {
-    label: "Andreja Kvasa 1678/3, 040 17 Košice, Slovensko",
-    latitude: 48.675357,
-    longitude: 21.225941
-  }
-];
+const companyLocations = Object.freeze({
+  headquarters: Object.freeze({
+    name: "Sídlo spoločnosti",
+    address: "Senecká cesta 2/A, Ivanka pri Dunaji",
+    postcode: "900 28",
+    settlement: "Ivanka pri Dunaji",
+    country: "Slovensko",
+    lat: 48.1890932,
+    lon: 17.2262322
+  }),
+  zilina: Object.freeze({
+    name: "Sklad Žilina",
+    address: "SNP 170, Strečno",
+    postcode: "013 24",
+    settlement: "Strečno",
+    country: "Slovensko",
+    lat: 49.1849395,
+    lon: 18.8545447
+  }),
+  "banska-bystrica": Object.freeze({
+    name: "Sklad Banská Bystrica",
+    address: "Zvolenská cesta 23",
+    postcode: "974 05",
+    settlement: "Banská Bystrica",
+    country: "Slovensko",
+    lat: 48.7072288,
+    lon: 19.1396832
+  }),
+  kosice: Object.freeze({
+    name: "Logistické centrum Košice",
+    address: "Andreja Kvasa 1678/3",
+    postcode: "040 17",
+    settlement: "Košice",
+    country: "Slovensko",
+    lat: 48.675357,
+    lon: 21.225941
+  })
+});
+window.NoLimitCompanyLocations = companyLocations;
+
+const companyLocationSuggestions = Object.entries(companyLocations).map(([id, location]) => {
+  const locationLine = [
+    [location.postcode, location.settlement].filter(Boolean).join(" "),
+    location.country
+  ].filter(Boolean).join(", ");
+  const streetLine = location.address.split(",")[0].trim();
+  const label = [streetLine, locationLine].join(", ");
+  return {
+    ...location,
+    id,
+    label,
+    streetLine,
+    locationLine,
+    companyName: location.name,
+    searchText: `${location.name} ${label}`,
+    latitude: location.lat,
+    longitude: location.lon,
+    source: "company",
+    countrycode: "SK",
+    exact: false
+  };
+});
 
 const supportedEuropeanCountryCodes = new Set([
   "AL", "AD", "AT", "BY", "BE", "BA", "BG", "HR", "CY", "CZ", "DK", "EE",
@@ -217,90 +257,255 @@ const supportedEuropeanCountryCodes = new Set([
 
 const placeKinds = new Set([
   "city", "town", "village", "hamlet", "suburb", "quarter", "neighbourhood",
-  "locality", "municipality", "isolated_dwelling"
+  "locality", "municipality", "isolated_dwelling", "borough", "district"
 ]);
+const cityKinds = new Set(["city", "town", "village", "hamlet", "municipality"]);
+const cityDivisionKinds = new Set(["borough", "suburb", "district"]);
+const cityLocalityKinds = new Set(["quarter", "neighbourhood", "locality"]);
 
 function isSupportedEuropeanFeature(feature) {
   const code = String(feature?.properties?.countrycode || "").toUpperCase();
   return code !== "RU" && supportedEuropeanCountryCodes.has(code);
 }
 
-function formatPhotonFeature(feature) {
-  const properties = feature.properties;
-  const parts = [];
-  const add = (value) => {
-    if (typeof value !== "string" || !value.trim()) return;
-    const text = value.trim();
-    if (!parts.some((part) => normalizeLocationText(part) === normalizeLocationText(text))) {
-      parts.push(text);
-    }
+function photonFeatureFields(feature) {
+  const properties = feature?.properties || {};
+  const kind = String(properties.osm_value || "").toLowerCase();
+  const isPostcode = properties.osm_key === "place" && kind === "postcode";
+  const isPlace = properties.osm_key === "place" && placeKinds.has(kind);
+  const isCity = properties.osm_key === "place" && cityKinds.has(kind);
+  const isAdministrativeDistrict = properties.osm_key === "place" && kind === "district" &&
+    /^okres(?:\s|$)/i.test(properties.name || "");
+  const isDivision = properties.osm_key === "place" && cityDivisionKinds.has(kind) && !isAdministrativeDistrict;
+  const isLocality = properties.osm_key === "place" && cityLocalityKinds.has(kind);
+  const isStreet = properties.type === "street" || properties.osm_key === "highway";
+  const placeName = isPlace ? properties.name || "" : "";
+  const settlement = properties.city || properties.town || properties.village || (isCity ? placeName : "");
+  const district = properties.district && !/^okres(?:\s|$)/i.test(properties.district) &&
+    normalizeLocationText(properties.district) !== normalizeLocationText(settlement)
+    ? properties.district
+    : "";
+  return {
+    street: properties.street || (isStreet ? properties.name : "") || "",
+    houseNumber: properties.housenumber || "",
+    postcode: properties.postcode || (isPostcode ? properties.name : "") || "",
+    settlement,
+    country: properties.country || "",
+    district,
+    locality: properties.locality || "",
+    placeName,
+    placeKind: isPlace ? kind : "",
+    isPostcode,
+    isCity,
+    isDivision,
+    isLocality,
+    isAdministrativeDistrict
   };
-  const settlement = properties.city || properties.town || properties.village;
-  const hasStreet = Boolean(properties.street);
-  if (hasStreet) {
-    add(properties.housenumber
-      ? `${properties.street} ${properties.housenumber}`
-      : properties.street);
-    if (properties.postcode && settlement) add(`${properties.postcode} ${settlement}`);
-    else add(properties.postcode);
-  } else {
-    add(properties.name || (properties.housenumber ? `č. ${properties.housenumber}` : ""));
-    if (properties.postcode) add(properties.postcode);
-    if (settlement) add(settlement);
-  }
-  add(properties.locality);
-  add(properties.district);
-  add(properties.county);
-  add(properties.state);
-  add(properties.country);
-  return parts.join(", ");
 }
 
-function photonFeatureMatchesQuery(feature, query) {
-  const properties = feature.properties;
-  const normalizedQuery = normalizeLocationText(query);
-  const kind = String(properties.osm_value || "").toLowerCase();
-  const isPlace = properties.osm_key === "place" && placeKinds.has(kind);
-  const hasAddress = Boolean(properties.street || properties.housenumber);
-  const isStreet = properties.type === "street" || properties.osm_key === "highway";
+function formatPhotonFeature(feature, parentCity = "") {
+  const fields = photonFeatureFields(feature);
+  const streetLine = fields.street
+    ? [fields.street, fields.houseNumber].filter(Boolean).join(" ")
+    : fields.houseNumber
+      ? `č. ${fields.houseNumber}`
+      : fields.placeName || fields.settlement || parentCity;
+  const settlement = fields.settlement || parentCity;
+  const subdivision = fields.district || fields.locality;
+  const settlementLine = settlement && subdivision &&
+    normalizeLocationText(settlement) !== normalizeLocationText(subdivision)
+    ? `${settlement} – ${subdivision}`
+    : settlement || subdivision;
+  const locationParts = [];
+  [fields.postcode, settlementLine, fields.country].forEach((value) => {
+    if (typeof value !== "string" || !value.trim()) return;
+    const text = value.trim();
+    const duplicateStreetLine = normalizeLocationText(text) === normalizeLocationText(streetLine) &&
+      !(fields.isPostcode && normalizeLocationText(text) === normalizeLocationText(settlement));
+    if (duplicateStreetLine ||
+        locationParts.some((part) => normalizeLocationText(part) === normalizeLocationText(text))) return;
+    locationParts.push(text);
+  });
+  const locationLine = locationParts.join(", ");
+  const hasStreetAddress = Boolean(fields.street || fields.houseNumber);
+  const hasSeparatePlaceName = fields.isCity || fields.isPostcode || (fields.isDivision && fields.placeName &&
+    normalizeLocationText(fields.placeName) !== normalizeLocationText(settlementLine));
+  return {
+    label: hasStreetAddress || hasSeparatePlaceName
+      ? [streetLine, locationLine].filter(Boolean).join(", ")
+      : locationLine || streetLine,
+    streetLine,
+    locationLine
+  };
+}
 
-  if (isPlace) {
-    const placeText = normalizeLocationText([
-      properties.name,
-      properties.city,
-      properties.town,
-      properties.village,
-      properties.district,
-      properties.county,
-      properties.state
-    ].filter(Boolean).join(" "));
-    return normalizedQuery.split(/\s+/).every((part) => placeText.includes(part));
+function locationTextTokens(value) {
+  if (typeof value !== "string" || !value.trim()) return [];
+  return normalizeLocationText(value).match(/[a-z0-9]+/g) || [];
+}
+
+function locationMatchScore(query, fields) {
+  const queryTokens = locationTextTokens(query);
+  if (!queryTokens.length) return null;
+
+  const weightedFields = [
+    { key: "street", weight: 6 },
+    { key: "houseNumber", weight: 11 },
+    { key: "postcode", weight: 9 },
+    { key: "settlement", weight: 8 },
+    { key: "district", weight: 7 },
+    { key: "locality", weight: 6 },
+    { key: "placeName", weight: 8 },
+    { key: "companyName", weight: 5 }
+  ].map((field) => ({ ...field, tokens: locationTextTokens(fields[field.key]) }));
+  const numberTokens = queryTokens.filter((token) => /^\d+$/.test(token));
+  if (numberTokens.length && !["street", "houseNumber", "postcode"].some((key) => {
+    const tokens = weightedFields.find((field) => field.key === key).tokens;
+    return numberTokens.every((token) => tokens.includes(token));
+  })) return null;
+
+  let score = 0;
+  for (const queryToken of queryTokens) {
+    const numeric = /^\d+$/.test(queryToken);
+    const tokenScore = Math.max(0, ...weightedFields.map(({ tokens, weight }) => {
+      if (tokens.includes(queryToken)) return weight;
+      if (!numeric && queryToken.length >= 2 && tokens.some((token) => token.startsWith(queryToken))) {
+        return Math.max(1, weight - 2);
+      }
+      return 0;
+    }));
+    if (!tokenScore) return null;
+    score += tokenScore;
   }
-  if (hasAddress) {
-    const addressText = normalizeLocationText([
-      properties.street,
-      properties.housenumber,
-      properties.name,
-      properties.postcode,
-      properties.city,
-      properties.town,
-      properties.village,
-      properties.locality,
-      properties.district,
-      properties.county,
-      properties.state
-    ].filter(Boolean).join(" "));
-    const queryParts = normalizedQuery.split(/\s+/);
-    const queryNumbers = queryParts.filter((part) => /^\d+$/.test(part));
-    const addressNumbers = addressText.match(/\d+/g) || [];
-    const queryWords = queryParts.filter((part) => !/^\d+$/.test(part));
-    return queryWords.every((part) => addressText.includes(part)) &&
-      queryNumbers.every((number) => addressNumbers.includes(number));
+
+  const streetTokens = weightedFields.find((field) => field.key === "street").tokens;
+  const settlementTokens = weightedFields.find((field) => field.key === "settlement").tokens;
+  if (queryTokens.every((token) => streetTokens.includes(token))) score += 12;
+  if (queryTokens.every((token) => settlementTokens.includes(token))) score += 14;
+  if (queryTokens.some((token) => streetTokens.includes(token)) &&
+      queryTokens.some((token) => settlementTokens.includes(token))) score += 10;
+  if (numberTokens.length && numberTokens.every((token) =>
+    weightedFields.find((field) => field.key === "houseNumber").tokens.includes(token))) score += 12;
+
+  return score;
+}
+
+function cityFeatureMatchesQuery(query, feature) {
+  const fields = photonFeatureFields(feature);
+  const cityTokens = locationTextTokens(fields.placeName || fields.settlement);
+  const queryTokens = locationTextTokens(query);
+  return fields.isCity && cityTokens.length > 0 && cityTokens.every((token) => queryTokens.includes(token));
+}
+
+function photonApiUrl(query, { layer, countrycode } = {}) {
+  const parameters = new URLSearchParams({
+    q: query,
+    limit: "50",
+    lat: "48.7",
+    lon: "19.7"
+  });
+  (Array.isArray(layer) ? layer : layer ? [layer] : []).forEach((value) => parameters.append("layer", value));
+  const countryCodes = countrycode ? [countrycode] : supportedEuropeanCountryCodes;
+  countryCodes.forEach((code) => parameters.append("countrycode", code));
+  const url = new URL("https://photon.komoot.io/api/");
+  url.search = parameters.toString();
+  return url;
+}
+
+async function photonApiFeatures(query, options, signal) {
+  const response = await fetch(photonApiUrl(query, options), {
+    signal,
+    headers: { Accept: "application/json" }
+  });
+  if (!response.ok) throw new Error(`Geokódovanie vrátilo HTTP ${response.status}.`);
+  const data = await response.json();
+  return Array.isArray(data.features) ? data.features : [];
+}
+
+function geocoderSuggestion(feature, index, query, parentCity = "") {
+  const properties = feature.properties || {};
+  const fields = photonFeatureFields(feature);
+  if (fields.isAdministrativeDistrict) return null;
+  const isStreetFeature = properties.type === "street" || properties.osm_key === "highway";
+  const hasAddress = Boolean(fields.houseNumber || isStreetFeature || (fields.street && fields.houseNumber));
+  if (!fields.isCity && !fields.isDivision && !fields.isLocality && !fields.isPostcode && !hasAddress) return null;
+  const [longitude, latitude] = feature.geometry.coordinates;
+  const placeParentCity = fields.isDivision || fields.isLocality ? parentCity : "";
+  const settlement = fields.settlement || placeParentCity;
+  const relevance = locationMatchScore(query, { ...fields, settlement });
+  if (relevance === null) return null;
+
+  const duplicateCompany = companyLocationSuggestions.some((location) =>
+    Math.hypot(
+      location.latitude - latitude,
+      (location.longitude - longitude) * Math.cos(latitude * Math.PI / 180)
+    ) < 0.0004
+  );
+  const exactValues = [
+    fields.street,
+    fields.houseNumber,
+    fields.postcode,
+    fields.settlement,
+    fields.district,
+    fields.placeName,
+    [fields.street, fields.houseNumber].filter(Boolean).join(" "),
+    [fields.street, fields.houseNumber, fields.settlement].filter(Boolean).join(" "),
+    [fields.placeName, fields.settlement].filter(Boolean).join(" "),
+    [fields.postcode, fields.settlement].filter(Boolean).join(" ")
+  ];
+  return {
+    ...formatPhotonFeature(feature, placeParentCity),
+    latitude,
+    longitude,
+    source: "geocoder",
+    countrycode: String(properties.countrycode || "").toUpperCase(),
+    relevance,
+    exact: exactValues.some((value) => value && normalizeLocationText(value) === normalizeLocationText(query)),
+    priority: fields.isCity ? 1 : fields.isDivision ? 2 : fields.isLocality || fields.isPostcode ? 3 :
+      fields.street || fields.houseNumber ? 4 : 5,
+    placeName: fields.placeName,
+    placeKind: fields.placeKind,
+    isCity: fields.isCity,
+    isDivision: fields.isDivision,
+    isLocality: fields.isLocality,
+    settlement,
+    parentCityName: placeParentCity || (fields.isCity ? fields.placeName : ""),
+    district: fields.district,
+    locality: fields.locality,
+    completeness: [fields.street, fields.houseNumber, fields.postcode, fields.settlement,
+      fields.district, fields.locality, fields.country].filter(Boolean).length,
+    index,
+    duplicateCompany
+  };
+}
+
+function locationSuggestionKey(suggestion) {
+  if (!suggestion.placeName) return normalizeLocationText(suggestion.label);
+  if (suggestion.isCity) {
+    return [
+      "city",
+      normalizeLocationText(suggestion.placeName),
+      suggestion.countrycode,
+      Math.round(suggestion.latitude * 10_000),
+      Math.round(suggestion.longitude * 10_000)
+    ].join("|");
   }
-  if (isStreet) {
-    return normalizeLocationText(properties.name || properties.street).includes(normalizedQuery);
+  if (suggestion.isDivision || suggestion.isLocality) {
+    const parent = suggestion.parentCityName || suggestion.settlement;
+    return [
+      "place",
+      normalizeLocationText(suggestion.placeName),
+      suggestion.countrycode,
+      normalizeLocationText(parent || `${suggestion.latitude.toFixed(4)}:${suggestion.longitude.toFixed(4)}`)
+    ].join("|");
   }
-  return false;
+  return [
+    "place",
+    normalizeLocationText(suggestion.placeName),
+    suggestion.countrycode,
+    Math.round(suggestion.latitude * 10_000),
+    Math.round(suggestion.longitude * 10_000)
+  ].join("|");
 }
 
 let locationListId = 0;
@@ -395,7 +600,21 @@ function setupLocationAutocomplete(input) {
       option.id = `${list.id}-option-${index}`;
       option.setAttribute("role", "option");
       option.setAttribute("aria-selected", "false");
-      option.textContent = suggestion.label;
+      const streetLine = document.createElement("span");
+      streetLine.className = "location-suggestion-street";
+      if (suggestion.companyName) {
+        const companyName = document.createElement("strong");
+        companyName.textContent = `${suggestion.companyName} · `;
+        streetLine.append(companyName);
+      }
+      streetLine.append(document.createTextNode(suggestion.streetLine || suggestion.label));
+      option.append(streetLine);
+      if (suggestion.locationLine) {
+        const locationLine = document.createElement("span");
+        locationLine.className = "location-suggestion-location";
+        locationLine.textContent = suggestion.locationLine;
+        option.append(locationLine);
+      }
       option.addEventListener("mousedown", (event) => event.preventDefault());
       option.addEventListener("click", () => chooseSuggestion(suggestion));
       option.addEventListener("mouseenter", () => setActive(index));
@@ -409,80 +628,173 @@ function setupLocationAutocomplete(input) {
   async function searchLocations(query) {
     controller?.abort();
     controller = new AbortController();
+    const signal = controller.signal;
     const companyMatches = companyLocationSuggestions
-      .filter((location) => normalizeLocationText(location.label).includes(normalizeLocationText(query)))
-      .map((location) => ({ ...location, source: "company", countrycode: "SK", exact: false }));
+      .map((location) => ({
+        ...location,
+        relevance: locationMatchScore(query, {
+          street: location.streetLine,
+          postcode: location.postcode,
+          settlement: location.settlement,
+          companyName: location.companyName
+        })
+      }))
+      .filter((location) => location.relevance !== null);
     if (companyMatches.length) {
       renderSuggestions(companyMatches);
       status.textContent = `${companyMatches.length} lokalít spoločnosti; načítavam ďalšie návrhy…`;
     } else {
       status.textContent = "Vyhľadávam adresy a mestá…";
     }
-    const url = new URL("https://photon.komoot.io/api/");
-    url.search = new URLSearchParams({
-      q: query,
-      limit: "30",
-      lat: "48.7",
-      lon: "19.7"
-    }).toString();
 
     try {
-      const response = await fetch(url, {
-        signal: controller.signal,
-        headers: { Accept: "application/json" }
+      const generalFeatures = await photonApiFeatures(query, {}, signal);
+      if (signal.aborted) return;
+
+      const supportedGeneralFeatures = generalFeatures.filter((feature) =>
+        isSupportedEuropeanFeature(feature) &&
+        Array.isArray(feature.geometry?.coordinates) &&
+        feature.geometry.coordinates.length >= 2 &&
+        feature.geometry.coordinates.every(Number.isFinite)
+      );
+      const cityFeatures = supportedGeneralFeatures.filter((feature) => photonFeatureFields(feature).isCity);
+      const cityCandidates = cityFeatures
+        .filter((feature) => cityFeatureMatchesQuery(query, feature))
+        .map((feature, index) => {
+          const fields = photonFeatureFields(feature);
+          return {
+            feature,
+            fields,
+            index,
+            countrycode: String(feature.properties?.countrycode || "").toUpperCase(),
+            relevance: locationMatchScore(query, fields),
+            exact: normalizeLocationText(fields.placeName) === normalizeLocationText(query),
+            nameTokens: locationTextTokens(fields.placeName)
+          };
+        });
+      cityCandidates.sort((first, second) => {
+        if ((first.countrycode === "SK") !== (second.countrycode === "SK")) {
+          return first.countrycode === "SK" ? -1 : 1;
+        }
+        if (first.exact !== second.exact) return Number(second.exact) - Number(first.exact);
+        return (second.relevance || 0) - (first.relevance || 0) || first.index - second.index;
       });
-      if (!response.ok) throw new Error(`Geokódovanie vrátilo HTTP ${response.status}.`);
-      const data = await response.json();
-      const features = (Array.isArray(data.features) ? data.features : [])
-        .filter((feature) =>
+
+      let cityDivisionFeatures = [];
+      let cityLocalityFeatures = [];
+      const primaryCity = cityCandidates[0];
+      if (primaryCity) {
+        const parentCity = primaryCity.fields.placeName;
+        const countrycode = primaryCity.countrycode;
+        status.textContent = "Načítavam mestské časti a lokality…";
+        let cityAreaFeatures = [];
+        try {
+          cityAreaFeatures = await photonApiFeatures(parentCity, {
+            layer: ["district", "locality"],
+            countrycode
+          }, signal);
+        } catch (error) {
+          if (error.name === "AbortError" || signal.aborted) return;
+        }
+        if (signal.aborted) return;
+
+        const validCityAreaFeatures = cityAreaFeatures.filter((feature) =>
           isSupportedEuropeanFeature(feature) &&
-          photonFeatureMatchesQuery(feature, query) &&
+          String(feature.properties?.countrycode || "").toUpperCase() === countrycode &&
           Array.isArray(feature.geometry?.coordinates) &&
           feature.geometry.coordinates.length >= 2 &&
           feature.geometry.coordinates.every(Number.isFinite)
-        )
-        .map((feature, index) => {
-          const properties = feature.properties;
-          const [longitude, latitude] = feature.geometry.coordinates;
-          const duplicateCompany = companyLocationSuggestions.some((location) =>
-            Math.hypot(
-              location.latitude - latitude,
-              (location.longitude - longitude) * Math.cos(latitude * Math.PI / 180)
-            ) < 0.0004
-          );
-          return {
-            label: formatPhotonFeature(feature),
-            latitude,
-            longitude,
-            source: "geocoder",
-            countrycode: String(properties.countrycode).toUpperCase(),
-            exact: normalizeLocationText(properties.name || properties.street) === normalizeLocationText(query),
-            index,
-            duplicateCompany
-          };
-        })
-        .filter((result) => result.label && !result.duplicateCompany);
-      const results = [...companyMatches, ...features];
+        );
+        const districtNames = new Set();
+        cityDivisionFeatures = validCityAreaFeatures.filter((feature) => {
+          const fields = photonFeatureFields(feature);
+          const belongsToCity = !fields.settlement ||
+            normalizeLocationText(fields.settlement) === normalizeLocationText(parentCity);
+          const isNotCityDuplicate = normalizeLocationText(fields.placeName) !== normalizeLocationText(parentCity);
+          if (!fields.isDivision || !fields.placeName || !belongsToCity || !isNotCityDuplicate) {
+            return false;
+          }
+          districtNames.add(normalizeLocationText(fields.placeName));
+          return true;
+        });
+
+        cityLocalityFeatures = validCityAreaFeatures.filter((feature) => {
+          const fields = photonFeatureFields(feature);
+            if ((!fields.isDivision && !fields.isLocality) || !fields.placeName ||
+              normalizeLocationText(fields.placeName) === normalizeLocationText(parentCity)) return false;
+          if (fields.settlement) {
+            return normalizeLocationText(fields.settlement) === normalizeLocationText(parentCity);
+          }
+          return Boolean(fields.district && districtNames.has(normalizeLocationText(fields.district)));
+        });
+      }
+
+      const citySuggestions = cityFeatures
+        .map((feature, index) => geocoderSuggestion(feature, index, query))
+        .filter((suggestion) => suggestion && suggestion.relevance !== null)
+        .map((suggestion) => primaryCity && suggestion.countrycode !== primaryCity.countrycode
+          ? { ...suggestion, priority: 5 }
+          : suggestion);
+      const citySuggestionKeys = new Set(citySuggestions
+        .filter((suggestion) => suggestion.isCity)
+        .map((suggestion) => `${normalizeLocationText(suggestion.placeName)}|${suggestion.countrycode}`));
+      const divisionSuggestions = cityDivisionFeatures
+        .map((feature, index) => geocoderSuggestion(feature, index, query, primaryCity.fields.placeName))
+        .filter((suggestion) => suggestion && suggestion.relevance !== null &&
+          !citySuggestionKeys.has(`${normalizeLocationText(suggestion.placeName)}|${suggestion.countrycode}`));
+      const localitySuggestions = cityLocalityFeatures
+        .map((feature, index) => geocoderSuggestion(feature, index, query, primaryCity.fields.placeName))
+        .filter((suggestion) => suggestion && suggestion.relevance !== null &&
+          !citySuggestionKeys.has(`${normalizeLocationText(suggestion.placeName)}|${suggestion.countrycode}`));
+      const generalSuggestions = generalFeatures
+        .map((feature, index) => geocoderSuggestion(feature, index, query, primaryCity?.fields.placeName || ""))
+        .filter((suggestion) => suggestion && suggestion.relevance !== null && !suggestion.duplicateCompany &&
+          !(suggestion.isDivision && citySuggestionKeys.has(`${normalizeLocationText(suggestion.placeName)}|${suggestion.countrycode}`)))
+        .map((suggestion) => primaryCity && suggestion.countrycode !== primaryCity.countrycode
+          ? { ...suggestion, priority: 5 }
+          : suggestion)
+        .filter((suggestion) => primaryCity?.countrycode !== "SK" || suggestion.countrycode !== "SK" ||
+          suggestion.isCity || !suggestion.settlement ||
+          normalizeLocationText(suggestion.settlement) === normalizeLocationText(primaryCity.fields.placeName));
+      const results = [...companyMatches, ...citySuggestions, ...divisionSuggestions, ...localitySuggestions, ...generalSuggestions];
 
       results.sort((first, second) => {
-        const firstGroup = first.source === "company" ? 0 : first.countrycode === "SK" ? 1 : 2;
-        const secondGroup = second.source === "company" ? 0 : second.countrycode === "SK" ? 1 : 2;
+        if (first.source === "company" || second.source === "company") {
+          return first.source === "company" ? -1 : 1;
+        }
+        const prioritizeSlovakia = primaryCity?.countrycode !== "SK";
+        if (prioritizeSlovakia && (first.countrycode === "SK") !== (second.countrycode === "SK")) {
+          return first.countrycode === "SK" ? -1 : 1;
+        }
+        const firstGroup = first.source === "company" ? 0 : first.priority;
+        const secondGroup = second.source === "company" ? 0 : second.priority;
         if (firstGroup !== secondGroup) return firstGroup - secondGroup;
+        if (!prioritizeSlovakia && (first.countrycode === "SK") !== (second.countrycode === "SK")) {
+          return first.countrycode === "SK" ? -1 : 1;
+        }
         if (Boolean(first.exact) !== Boolean(second.exact)) return Number(second.exact) - Number(first.exact);
+        if (first.relevance !== second.relevance) return second.relevance - first.relevance;
+        if (first.completeness !== second.completeness) return second.completeness - first.completeness;
         if (first.source === "company") return 0;
         return first.index - second.index;
       });
 
-      const seen = new Set();
+      const seenLabels = new Set();
+      const seenDisplayRows = new Set();
+      const seenLocations = new Set();
       const uniqueResults = results.filter((result) => {
-        const key = normalizeLocationText(result.label);
-        if (seen.has(key)) return false;
-        seen.add(key);
+        const labelKey = normalizeLocationText(result.label);
+        const displayKey = normalizeLocationText(`${result.streetLine} ${result.locationLine}`);
+        const locationKey = locationSuggestionKey(result);
+        if (seenLabels.has(labelKey) || seenDisplayRows.has(displayKey) || seenLocations.has(locationKey)) return false;
+        seenLabels.add(labelKey);
+        seenDisplayRows.add(displayKey);
+        seenLocations.add(locationKey);
         return true;
       });
       renderSuggestions(uniqueResults);
     } catch (error) {
-      if (error.name === "AbortError") return;
+      if (error.name === "AbortError" || signal.aborted) return;
       if (companyMatches.length) {
         renderSuggestions(companyMatches);
         status.textContent = `${companyMatches.length} lokalít spoločnosti; ostatné návrhy nie sú dostupné.`;
@@ -508,6 +820,7 @@ function setupLocationAutocomplete(input) {
       status.textContent = "";
       return;
     }
+    closeSuggestions();
     status.textContent = "Vyhľadávam adresy a mestá…";
     timer = setTimeout(() => searchLocations(query), 120);
   });
@@ -1091,6 +1404,7 @@ if (loginForm) {
     }
     const { password, ...currentAccount } = account;
     sessionStorage.setItem("nl-current-account", JSON.stringify(currentAccount));
+    window.dispatchEvent(new Event("nl-account-changed"));
     window.location.href = account.type === "personal" ? "osobny-ucet.html" : "objednavky.html";
   });
 }
@@ -1265,7 +1579,10 @@ if (document.body.dataset.page === "client") {
   }
 
   const logout = document.querySelector("#logout-link");
-  if (logout) logout.addEventListener("click", () => sessionStorage.removeItem("nl-current-account"));
+  if (logout) logout.addEventListener("click", () => {
+    sessionStorage.removeItem("nl-current-account");
+    window.dispatchEvent(new Event("nl-account-changed"));
+  });
 }
 
 const orderSearch = document.querySelector("#order-search");
@@ -1394,41 +1711,51 @@ if (stockCards.length) {
 const shipmentForm = document.querySelector("#shipment-form");
 if (shipmentForm) {
   const companyInput = document.querySelector("#company-name");
+  const companyField = companyInput?.closest("label");
+  const companyLabel = document.querySelector("#company-name-label-text");
   const emailInput = document.querySelector("#contact-email");
   const profilePrefillMessage = document.querySelector("#company-prefill-message");
-  if (companyInput && emailInput && profilePrefillMessage) {
+  if (companyInput && companyField && companyLabel && emailInput && profilePrefillMessage) {
+    companyField.hidden = false;
+    companyInput.disabled = false;
+    companyInput.required = false;
+    companyLabel.textContent = "Názov firmy (nepovinné)";
     try {
       const current = sessionStorage.getItem("nl-current-account");
       if (current) {
         const account = JSON.parse(current);
         if (account.type === "personal") {
+          companyField.hidden = true;
+          companyInput.disabled = true;
           const personalState = JSON.parse(sessionStorage.getItem(`nl-personal:${account.login}`) || "null");
           emailInput.value = personalState?.profile?.email || account.email;
           emailInput.dataset.profilePrefill = emailInput.value;
         } else {
-        if (typeof account.login !== "string" ||
-            typeof account.company !== "string" ||
-            typeof account.email !== "string") {
-          throw new TypeError("Prihlásené firemné údaje nie sú platné.");
-        }
-        let profile = { company: account.company, email: account.email };
-        companyInput.value = profile.company;
-        emailInput.value = profile.email;
-        const savedProfile = localStorage.getItem(
-          `nl-company-profile:${account.login}`
-        );
-        if (savedProfile) {
-          const parsedProfile = JSON.parse(savedProfile);
-          if (!parsedProfile || typeof parsedProfile.company !== "string" ||
-              typeof parsedProfile.email !== "string") {
-            throw new TypeError("Uložený firemný profil nemá platný formát.");
+          companyInput.required = true;
+          companyLabel.textContent = "Názov firmy";
+          if (typeof account.login !== "string" ||
+              typeof account.company !== "string" ||
+              typeof account.email !== "string") {
+            throw new TypeError("Prihlásené firemné údaje nie sú platné.");
           }
-          profile = parsedProfile;
+          let profile = { company: account.company, email: account.email };
           companyInput.value = profile.company;
           emailInput.value = profile.email;
-        }
-        companyInput.dataset.profilePrefill = profile.company;
-        emailInput.dataset.profilePrefill = profile.email;
+          const savedProfile = localStorage.getItem(
+            `nl-company-profile:${account.login}`
+          );
+          if (savedProfile) {
+            const parsedProfile = JSON.parse(savedProfile);
+            if (!parsedProfile || typeof parsedProfile.company !== "string" ||
+                typeof parsedProfile.email !== "string") {
+              throw new TypeError("Uložený firemný profil nemá platný formát.");
+            }
+            profile = parsedProfile;
+            companyInput.value = profile.company;
+            emailInput.value = profile.email;
+          }
+          companyInput.dataset.profilePrefill = profile.company;
+          emailInput.dataset.profilePrefill = profile.email;
         }
       }
     } catch {

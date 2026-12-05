@@ -84,7 +84,7 @@
         <label for="shipment-width">Šírka jedného kusa (cm)<input id="shipment-width" name="width" type="number" min="0.01" step="any" inputmode="decimal" placeholder="80" required></label>
         <label for="shipment-height">Výška jedného kusa (cm)<input id="shipment-height" name="height" type="number" min="0.01" step="any" inputmode="decimal" placeholder="100" required></label>
         <label for="shipment-transport">Typ prepravy<select id="shipment-transport" name="transport" required><option value="">Vyberte typ</option><option value="ltl">Zberná preprava (LTL)</option><option value="ftl">Celovozová preprava (FTL)</option><option value="unsure">Neviem, poraďte mi</option></select></label>
-        <label for="company-name">Názov firmy<input id="company-name" name="company" type="text" autocomplete="organization" maxlength="200" placeholder="ABC, s. r. o."></label>
+        <label for="company-name"><span id="company-name-label-text">Názov firmy (nepovinné)</span><input id="company-name" name="company" type="text" autocomplete="organization" maxlength="200" placeholder="ABC, s. r. o."></label>
         <label for="contact-email">Kontaktný e-mail<input id="contact-email" name="email" type="email" autocomplete="email" placeholder="meno@gmail.com" required></label>
         <p class="form-message company-prefill-message" id="company-prefill-message" role="status" hidden></p>
         <input type="hidden" name="calculator_origin" id="calculator-order-origin">
