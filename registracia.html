@@ -18,14 +18,29 @@
   <main id="main"><section class="content-section"><div class="page-width">
     <form class="auth-card reveal" id="register-form">
       <p class="eyebrow">Nový testovací účet</p><h1>Registrácia</h1>
+      <p class="auth-description">Používajte výhradne vymyslené údaje a ukážkové heslo <strong>Demo123!</strong>. Prototyp nie je zabezpečený účet.</p>
+      <fieldset class="account-type-picker">
+        <legend>Vyberte typ účtu</legend>
+        <label class="account-type-card"><input type="radio" name="accountType" value="personal" required><span><strong>Osobný účet</strong><small>Prehľad demo zásielok, adresy a upozornenia.</small></span></label>
+        <label class="account-type-card"><input type="radio" name="accountType" value="business" required><span><strong>Firemný účet</strong><small>Objednávky, prepravy a firemné logistické služby.</small></span></label>
+      </fieldset>
+      <div id="registration-fields" hidden>
       <div class="form-grid">
-        <label>Názov firmy<input name="company" type="text" placeholder="ABC, s. r. o." required></label>
-        <label>Kontaktný e-mail<input name="email" type="email" placeholder="meno@gmail.com" required></label>
-        <label>Login<input name="login" type="text" required></label>
-        <label>Heslo<span class="password-control"><input name="password" type="password" minlength="6" required><button class="password-toggle" type="button" aria-label="Zobraziť heslo" aria-pressed="false">Zobraziť</button></span></label>
-        <label>Potvrdenie hesla<span class="password-control"><input name="confirm" type="password" minlength="6" required><button class="password-toggle" type="button" aria-label="Zobraziť potvrdenie hesla" aria-pressed="false">Zobraziť</button></span></label>
+        <label data-account-field="personal">Meno<input name="firstName" type="text"></label>
+        <label data-account-field="personal">Priezvisko<input name="lastName" type="text"></label>
+        <label data-account-field="business">Obchodné meno<input name="company" type="text"></label>
+        <label data-account-field="business">IČO<input name="ico" type="text"></label>
+        <label data-account-field="business">DIČ<input name="dic" type="text"></label>
+        <label data-account-field="business">IČ DPH (ak je relevantné)<input name="icDph" type="text"></label>
+        <label data-account-field="business">Sídlo spoločnosti<input name="address" type="text"></label>
+        <label data-account-field="business">Kontaktná osoba<input name="contact" type="text"></label>
+        <label>E-mail<input name="email" type="email" placeholder="demo@example.test" required></label>
+        <label>Telefón<input name="phone" type="tel" required></label>
+        <label>Heslo<span class="password-control"><input name="password" type="password" required autocomplete="off"><button class="password-toggle" type="button" aria-label="Zobraziť heslo" aria-pressed="false">Zobraziť</button></span></label>
+        <label>Potvrdenie hesla<span class="password-control"><input name="confirm" type="password" required autocomplete="off"><button class="password-toggle" type="button" aria-label="Zobraziť potvrdenie hesla" aria-pressed="false">Zobraziť</button></span></label>
       </div>
       <div class="form-actions"><button class="button button-primary" type="submit">Registrovať sa</button><a class="text-button" href="moje-no-limit.html">Späť na prihlásenie</a></div>
+      </div>
       <p class="form-message" id="register-message" role="status"></p>
     </form>
   </div></section></main>

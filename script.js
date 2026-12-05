@@ -1008,10 +1008,17 @@ if (trackingForm) {
 function getAccounts() {
   const demo = [{
     login: "demo.logistika",
-    password: "Demo123!",
+    type: "business",
     company: "Logistika Partner s.r.o.",
     email: "demo@example.test",
     hasStorageService: true
+  }, {
+    login: "demo.osoba",
+    type: "personal",
+    firstName: "Demo",
+    lastName: "Zákazník",
+    email: "osoba@example.test",
+    phone: "000 000 000"
   }];
   const saved = sessionStorage.getItem("nl-accounts");
   let registered = [];
@@ -1030,31 +1037,43 @@ if (loginForm) {
   loginForm.addEventListener("submit", (event) => {
     event.preventDefault();
     const data = new FormData(loginForm);
-    const account = getAccounts().find((item) => item.login === data.get("login").trim() && item.password === data.get("password"));
+    const login = data.get("login").trim().toLowerCase();
+    const account = getAccounts().find((item) => (item.login.toLowerCase() === login || item.email.toLowerCase() === login) &&
+      (item.password ? item.password === data.get("password") : data.get("password") === "Demo123!"));
     const message = document.querySelector("#login-message");
     if (!account) {
       message.textContent = "Neplatný testovací login alebo heslo.";
       message.classList.remove("is-success");
       return;
     }
-    sessionStorage.setItem("nl-current-account", JSON.stringify({
-      login: account.login,
-      company: account.company,
-      email: account.email,
-      hasStorageService: account.hasStorageService !== false
-    }));
-    window.location.href = "objednavky.html";
+    const { password, ...currentAccount } = account;
+    sessionStorage.setItem("nl-current-account", JSON.stringify(currentAccount));
+    window.location.href = account.type === "personal" ? "osobny-ucet.html" : "objednavky.html";
   });
 }
 
 const registerForm = document.querySelector("#register-form");
 if (registerForm) {
+  const fields = document.querySelector("#registration-fields");
+  function updateRegistrationType() {
+    const type = registerForm.elements.accountType.value;
+    fields.hidden = !type;
+    registerForm.querySelectorAll("[data-account-field]").forEach((label) => {
+      const input = label.querySelector("input");
+      const active = label.dataset.accountField === type;
+      label.hidden = !active;
+      input.disabled = !active;
+      input.required = active && input.name !== "icDph";
+    });
+  }
+  registerForm.addEventListener("change", updateRegistrationType);
+  updateRegistrationType();
   registerForm.addEventListener("submit", (event) => {
     event.preventDefault();
     const data = new FormData(registerForm);
     const message = document.querySelector("#register-message");
-    const login = data.get("login").trim();
-    const email = data.get("email").trim();
+    const email = data.get("email").trim().toLowerCase();
+    const login = email;
     const password = data.get("password");
     const confirm = data.get("confirm");
     if (getAccounts().some((account) => account.login === login)) {
@@ -1062,13 +1081,13 @@ if (registerForm) {
       message.classList.remove("is-success");
       return;
     }
-    if (!email.includes("@") || !email.includes(".")) {
-      message.textContent = "Zadajte platný kontaktný e-mail.";
+    if (!email.endsWith(".test")) {
+      message.textContent = "Použite iba vymyslený e-mail s koncovkou .test.";
       message.classList.remove("is-success");
       return;
     }
-    if (password !== confirm) {
-      message.textContent = "Heslá sa nezhodujú.";
+    if (password !== "Demo123!" || confirm !== "Demo123!") {
+      message.textContent = "Zadajte do oboch polí výhradne ukážkové heslo Demo123!.";
       message.classList.remove("is-success");
       return;
     }
@@ -1081,13 +1100,11 @@ if (registerForm) {
         accounts = [];
       }
     }
-    accounts.push({
-      login,
-      company: data.get("company").trim(),
-      email,
-      password,
-      hasStorageService: false
-    });
+    const account = Object.fromEntries(data.entries());
+    delete account.password;
+    delete account.confirm;
+    delete account.accountType;
+    accounts.push({ ...account, login, email, type: data.get("accountType"), hasStorageService: false });
     sessionStorage.setItem("nl-accounts", JSON.stringify(accounts));
     message.textContent = "Účet bol vytvorený. Prejdite na prihlásenie.";
     message.classList.add("is-success");
@@ -1095,6 +1112,23 @@ if (registerForm) {
 }
 
 if (document.body.dataset.page === "client") {
+  const storedClient = sessionStorage.getItem("nl-current-account");
+  const client = storedClient ? JSON.parse(storedClient) : null;
+  const businessDemo = client?.login === "demo.logistika";
+  if (!businessDemo && ["objednavky", "prepravy", "vratky"].includes(document.body.dataset.tab)) {
+    const dataCard = document.querySelector("main .data-card");
+    const demoData = document.querySelector(
+      document.body.dataset.tab === "objednavky" ? ".filter-tools, .table-wrap" :
+        document.body.dataset.tab === "vratky" ? ".table-wrap" : ".transport-card-grid"
+    );
+    if (demoData && dataCard) {
+      if (document.body.dataset.tab === "objednavky") dataCard.querySelector(".table-wrap").hidden = true;
+      demoData.hidden = true;
+      const notice = document.createElement("p");
+      notice.textContent = "K tomuto testovaciemu účtu nie sú priradené žiadne záznamy.";
+      dataCard.append(notice);
+    }
+  }
   const accountMessage = document.querySelector("#account-unavailable");
   let currentAccount = null;
   if (accountMessage) {

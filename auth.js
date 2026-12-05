@@ -6,15 +6,22 @@
   document.documentElement.classList.add("auth-pending");
 
   try {
-    const authenticated = Boolean(sessionStorage.getItem("nl-current-account"));
+    const stored = sessionStorage.getItem("nl-current-account");
+    const account = stored ? JSON.parse(stored) : null;
+    const authenticated = Boolean(account && typeof account.login === "string");
+    const personal = account?.type === "personal";
 
     if (entryPage && authenticated) {
-      window.location.replace("objednavky.html");
+      window.location.replace(personal ? "osobny-ucet.html" : "objednavky.html");
       return;
     }
 
     if (protectedPage && !authenticated) {
       window.location.replace("moje-no-limit.html");
+      return;
+    }
+    if (protectedPage && personal !== (script.dataset.personal === "true")) {
+      window.location.replace(personal ? "osobny-ucet.html" : "objednavky.html");
       return;
     }
   } catch (_error) {
