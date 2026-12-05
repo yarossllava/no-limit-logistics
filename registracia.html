@@ -17,11 +17,11 @@
   </div></header>
   <main id="main"><section class="content-section"><div class="page-width">
     <form class="auth-card reveal" id="register-form">
-      <p class="eyebrow">Vytvorenie účtu</p><h1>Registrácia</h1>
-      <p class="auth-description">Demonštračný režim. Nepoužívajte svoje skutočné heslo ani citlivé osobné údaje.</p>
+      <p class="eyebrow">Nový účet</p><h1>Registrácia</h1>
+      <p class="auth-description">Vytvorte si účet a získajte prístup k svojim zásielkam a logistickým službám.</p>
       <fieldset class="account-type-picker">
         <legend>Vyberte typ účtu</legend>
-        <label class="account-type-card"><input type="radio" name="accountType" value="personal" required><span><strong>Osobný účet</strong><small>Prehľad demo zásielok, adresy a upozornenia.</small></span></label>
+        <label class="account-type-card"><input type="radio" name="accountType" value="personal" required><span><strong>Osobný účet</strong><small>Prehľad zásielok, uložené adresy a upozornenia.</small></span></label>
         <label class="account-type-card"><input type="radio" name="accountType" value="business" required><span><strong>Firemný účet</strong><small>Objednávky, prepravy a firemné logistické služby.</small></span></label>
       </fieldset>
       <div id="registration-fields" hidden>
@@ -36,10 +36,11 @@
         <label data-account-field="business">Kontaktná osoba<input name="contact" type="text" autocomplete="name" placeholder="Meno a priezvisko" maxlength="200"></label>
         <label>E-mail<input name="email" type="email" autocomplete="email" placeholder="firma@example.com" maxlength="254" required></label>
         <label>Telefón<input name="phone" type="tel" autocomplete="tel" inputmode="tel" placeholder="+421 9XX XXX XXX" maxlength="40" required></label>
-        <label>Heslo<span class="password-control"><input name="password" type="password" required autocomplete="off" placeholder="Demo123!"><button class="password-toggle" type="button" aria-label="Zobraziť heslo" aria-pressed="false">Zobraziť</button></span><small class="form-help">V demonštračnom režime použite heslo Demo123!.</small></label>
-        <label>Potvrdenie hesla<span class="password-control"><input name="confirm" type="password" required autocomplete="off" placeholder="Zopakujte heslo"><button class="password-toggle" type="button" aria-label="Zobraziť potvrdenie hesla" aria-pressed="false">Zobraziť</button></span><small class="form-help">Zadajte rovnaké ukážkové heslo Demo123!.</small></label>
+        <label>Heslo<span class="password-control"><input name="password" type="password" required autocomplete="off" placeholder="Demo123!"><button class="password-toggle" type="button" aria-label="Zobraziť heslo" aria-pressed="false">Zobraziť</button></span><small class="form-help" id="register-password-help">V tomto režime použite heslo Demo123!.</small></label>
+        <label>Potvrdenie hesla<span class="password-control"><input name="confirm" type="password" required autocomplete="off" placeholder="Zopakujte heslo"><button class="password-toggle" type="button" aria-label="Zobraziť potvrdenie hesla" aria-pressed="false">Zobraziť</button></span><small class="form-help" id="register-confirm-help">Zopakujte heslo Demo123!.</small></label>
       </div>
       <div class="form-actions"><button class="button button-primary" type="submit">Registrovať sa</button><a class="text-button" href="moje-no-limit.html">Späť na prihlásenie</a></div>
+      <p class="demo-note">Demonštračný režim. Nepoužívajte svoje skutočné heslo ani citlivé osobné údaje.</p>
       </div>
       <p class="form-message" id="register-message" role="status"></p>
     </form>

@@ -559,6 +559,7 @@ input::-webkit-input-placeholder { color: #70757a; opacity: 1; }
 .shipment-panel[hidden] { display: none; }
 .shipment-form { width: 100%; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 18px 20px; border: 1px solid var(--line); border-radius: 16px; background: var(--paper); box-shadow: var(--shadow); padding: 24px; }
 .shipment-form label { min-width: 0; display: grid; grid-template-rows: minmax(3em, auto) minmax(54px, auto); align-content: start; gap: 8px; margin: 0; }
+.shipment-form label[hidden] { display: none; }
 .shipment-completion-heading,
 .shipment-form > .calculator-steps,
 .shipment-form > .calculator-order-summary,

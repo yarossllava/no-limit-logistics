@@ -25,8 +25,14 @@
       <article class="service-card reveal"><span>03</span><h2>E-commerce logistika</h2><p>Podpora objednávok, skladových pohybov a expedície e-shopov.</p></article>
     </div>
     <div class="service-photos">
-      <img src="img/images/sluzby/dorucenie-zakaznikovi.png" alt="Kuriér odovzdáva zásielku zákazníčke pri dverách" width="1670" height="941" loading="lazy" decoding="async">
-      <img src="img/images/sluzby/osobny-odber.png" alt="Pracovník pomáha zákazníčke s osobným odberom zásielky" width="1670" height="941" loading="lazy" decoding="async">
+      <picture>
+        <source type="image/webp" srcset="img/images/sluzby/dorucenie-zakaznikovi-480.webp 480w, img/images/sluzby/dorucenie-zakaznikovi-960.webp 960w, img/images/sluzby/dorucenie-zakaznikovi-1670.webp 1670w" sizes="(max-width: 640px) 100vw, 50vw">
+        <img src="img/images/sluzby/dorucenie-zakaznikovi.png" alt="Kuriér odovzdáva zásielku zákazníčke pri dverách" width="1670" height="941" loading="lazy" fetchpriority="high" decoding="async" sizes="(max-width: 640px) 100vw, 50vw">
+      </picture>
+      <picture>
+        <source type="image/webp" srcset="img/images/sluzby/osobny-odber-480.webp 480w, img/images/sluzby/osobny-odber-960.webp 960w, img/images/sluzby/osobny-odber-1670.webp 1670w" sizes="(max-width: 640px) 100vw, 50vw">
+        <img src="img/images/sluzby/osobny-odber.png" alt="Pracovník pomáha zákazníčke s osobným odberom zásielky" width="1670" height="941" loading="lazy" fetchpriority="high" decoding="async" sizes="(max-width: 640px) 100vw, 50vw">
+      </picture>
     </div>
     <div class="transport-disclosure-grid reveal" aria-label="Možnosti prepravy">
       <details class="transport-disclosure transport-disclosure-calculator" id="calculator-disclosure">
@@ -72,8 +78,10 @@
           <p class="order-summary-help">Parametre zásielky sú predvyplnené. Skontrolujte ich a doplňte údaje potrebné na objednávku.</p>
           <p data-order-summary="assessment" hidden></p>
         </section>
-        <div class="shipment-completion-heading"><h3>Doplnenie objednávky</h3><p>Pri priamom objednávaní vyplňte všetky povinné údaje; údaje z kalkulačky sa predvyplnia.</p></div>
-        <label class="shipment-type-field" for="shipment-type">Typ zásielky<select id="shipment-type" name="type" required><option value="">Vyberte typ</option><option>Paleta</option><option>Krabica</option><option>Prepravka / box</option><option>Debna</option><option>Big bag</option><option>Sud / kanister</option><option>Bez obalu / voľný náklad</option><option>Kontajner</option><option>Iné</option></select></label>
+        <div class="shipment-completion-heading"><h3>Doplnenie objednávky</h3><p>Pri priamom objednávaní vyplňte všetky povinné údaje; údaje z kalkulačky sa predvyplnia. Rozmery a celkovú hmotnosť uvádzajte vrátane obalu a prípadnej palety.</p></div>
+        <label class="shipment-type-field" for="shipment-type">Typ zásielky<select id="shipment-type" name="type" required><option value="">Vyberte typ</option><option>Paleta</option><option>Krabica / kartón</option><option>Prepravka / box</option><option>Debna</option><option>Vrece / Big bag</option><option>Sud / kanister</option><option>Bez obalu</option><option>Iné</option></select></label>
+        <label for="shipment-type-other" id="shipment-type-other-field" hidden>Spresnite typ balenia<input id="shipment-type-other" name="packaging_other" type="text" maxlength="200" placeholder="napr. Drevená debna"></label>
+        <p id="shipment-packaging-assessment" class="form-message" role="status" aria-live="polite" hidden></p>
         <label for="loading-place">Miesto alebo adresa nakládky<input id="loading-place" name="loading-place" type="text" data-location-autocomplete="address" data-country-restriction="SK" data-postal-code autocomplete="off" placeholder="Ulica a číslo, PSČ, mesto" required></label>
         <label for="loading-time">Dátum a čas nakládky<input id="loading-time" name="loading-time" type="datetime-local" required></label>
         <label for="delivery-place">Miesto alebo adresa vykládky<input id="delivery-place" name="delivery-place" type="text" data-location-autocomplete="address" data-country-restriction="SK" data-postal-code autocomplete="off" placeholder="Ulica a číslo, PSČ, mesto" required></label>
@@ -116,7 +124,7 @@
         <ul>
           <li>Vo formulári uveďte typ zásielky, miesta a termíny nakládky a vykládky, počet kusov a kontaktný e-mail. Kalkulačka navyše prenesie hmotnosť a rozmery.</li>
           <li>Termín vykládky nesmie predchádzať termínu nakládky.</li>
-          <li>Nebezpečný alebo neznámy náklad a neštandardné balenie vyžadujú individuálne posúdenie; kalkulačka ich neschvaľuje na prepravu.</li>
+          <li>Možnosti balenia: Paleta, Krabica / kartón, Prepravka / box, Debna, Vrece / Big bag, Sud / kanister, Bez obalu alebo Iné. Bez obalu a neštandardné balenie vyžadujú individuálne posúdenie prepravy.</li>
           <li>Voľba LTL alebo FTL je preferencia. Web nepotvrdzuje dostupnosť, konečnú cenu ani termín prepravy.</li>
           <li>Odoslanie formulára je dopyt na prepravu, nie potvrdenie jej prijatia dopravcom.</li>
         </ul>

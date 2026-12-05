@@ -12,13 +12,12 @@ try {
 }
 const validPackaging = new Set([
   "Paleta",
-  "Krabica",
+  "Krabica / kartón",
   "Prepravka / box",
   "Debna",
-  "Big bag",
+  "Vrece / Big bag",
   "Sud / kanister",
-  "Bez obalu / voľný náklad",
-  "Kontajner",
+  "Bez obalu",
   "Iné"
 ]);
 
@@ -209,11 +208,19 @@ if (calculatorForm) {
     if (hazard === "yes" || hazard === "unknown") {
       warnings.push("Nebezpečný alebo neznámy náklad nie je touto kalkulačkou schválený na prepravu a vyžaduje individuálne posúdenie.");
     }
-    if (packaging === "Bez obalu / voľný náklad" || packaging === "Iné") {
-      warnings.push("Tento typ balenia alebo voľný náklad vyžaduje individuálne posúdenie pred potvrdením prepravy.");
+    if (packaging === "Bez obalu" || packaging === "Iné") {
+      warnings.push("Bez obalu alebo neštandardné balenie vyžaduje individuálne posúdenie prepravy.");
     }
     warning.hidden = warnings.length === 0;
     warning.textContent = warnings.join(" ");
+    const packagingAssessment = document.querySelector("#calculator-packaging-assessment");
+    if (packagingAssessment) {
+      const needsAssessment = packaging === "Bez obalu" || packaging === "Iné";
+      packagingAssessment.hidden = !needsAssessment;
+      packagingAssessment.textContent = needsAssessment
+        ? "Bez obalu alebo neštandardné balenie vyžaduje individuálne posúdenie prepravy."
+        : "";
+    }
 
     const unusuallyLarge = (weight !== null && weight >= 10_000) ||
       [length, width, height].some((dimension) => dimension !== null && dimension >= 1_000) ||
@@ -368,7 +375,7 @@ if (calculatorForm) {
       setFieldError(
         "#calculator-packaging-other",
         "#calculator-packaging-other-error",
-        "Špecifikujte balenie."
+        "Spresnite typ balenia."
       );
       firstInvalid ||= packagingOtherInput;
     }
@@ -448,8 +455,9 @@ if (calculatorForm) {
     }
   });
 
-  calculatorForm.addEventListener("submit", (event) => {
+  calculatorForm.addEventListener("submit", async (event) => {
     event.preventDefault();
+    if (!await window.NoLimitLocationSearch.validateRestrictedAddresses(calculatorForm)) return;
     if (!validateCalculator()) return;
     updateSummary();
     showStep(2);
@@ -457,7 +465,11 @@ if (calculatorForm) {
 
   editButton.addEventListener("click", () => showStep(1));
 
-  continueButton.addEventListener("click", () => {
+  continueButton.addEventListener("click", async () => {
+    if (!await window.NoLimitLocationSearch.validateRestrictedAddresses(calculatorForm)) {
+      showStep(1);
+      return;
+    }
     const shipment = validateCalculator();
     if (!shipment) {
       showStep(1);
@@ -518,6 +530,7 @@ if (calculatorOrderForm) {
     length: document.querySelector("#shipment-length"),
     width: document.querySelector("#shipment-width"),
     height: document.querySelector("#shipment-height"),
+    packagingOther: document.querySelector("#shipment-type-other"),
     transport: document.querySelector("#shipment-transport")
   };
   const numberFormat = new Intl.NumberFormat("sk-SK", { maximumFractionDigits: 3 });
@@ -582,8 +595,8 @@ if (calculatorOrderForm) {
       if (shipment.hazard !== "no") {
         assessments.push("Nebezpečný alebo neznámy náklad vyžaduje individuálne posúdenie; kalkulačka ho neschvaľuje na prepravu.");
       }
-      if (shipment.packaging === "Bez obalu / voľný náklad" || shipment.packaging === "Iné") {
-        assessments.push("Zvolený typ balenia vyžaduje individuálne posúdenie.");
+      if (shipment.packaging === "Bez obalu" || shipment.packaging === "Iné") {
+        assessments.push("Bez obalu alebo neštandardné balenie vyžaduje individuálne posúdenie prepravy.");
       }
       assessment.hidden = assessments.length === 0;
       assessment.textContent = assessments.join(" ");
@@ -613,6 +626,8 @@ if (calculatorOrderForm) {
       completionFields.length.value = String(shipment.lengthCm);
       completionFields.width.value = String(shipment.widthCm);
       completionFields.height.value = String(shipment.heightCm);
+      completionFields.packagingOther.value = shipment.packagingOther;
+      completionFields.type.dispatchEvent(new Event("change", { bubbles: true }));
       completionFields.transport.value = shipment.transport;
       const typeField = calculatorOrderForm.querySelector(".shipment-type-field");
       if (typeField) typeField.hidden = true;
@@ -631,6 +646,7 @@ if (calculatorOrderForm) {
     const company = companyInput?.dataset.profilePrefill || "";
     const email = emailInput?.dataset.profilePrefill || "";
     calculatorOrderForm.reset();
+    completionFields.type.dispatchEvent(new Event("change", { bubbles: true }));
     if (companyInput) companyInput.value = company;
     if (emailInput) emailInput.value = email;
     calculatorOrderForm.dataset.calculatorPrefilled = "false";

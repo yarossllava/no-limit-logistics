@@ -417,40 +417,40 @@ const assistantCategories = [
 const assistantAnswers = {
   "parcel-location": {
     paragraphs: [
-      "1. V sekcii „Sledovanie zásielky“ zadajte číslo do poľa „Číslo zásielky“. 2. Stlačte „Sledovať“.",
-      "Ak sa záznam nezobrazí, porovnajte číslo s potvrdením od odosielateľa alebo kontaktujte podporu."
+      "Najnovšiu zaznamenanú polohu zásielky nájdete po zadaní čísla do poľa „Číslo zásielky“ a stlačení „Sledovať“; vo výsledku hľadajte „Aktuálna poloha“.",
+      "Ide o posledný údaj v zázname, nie živé GPS. Ak sa zásielka nenašla, skontrolujte číslo podľa potvrdenia od odosielateľa; pri dlhšie nezmenenom stave kontaktujte odosielateľa alebo uvedenú pobočku."
     ],
     actions: [{ label: "Otvoriť sledovanie zásielky", href: "index.html#tracking-form" }],
     followUps: ["parcel-eta", "parcel-issue"]
   },
   "parcel-eta": {
     paragraphs: [
-      "1. V sekcii „Sledovanie zásielky“ zadajte „Číslo zásielky“ a stlačte „Sledovať“. 2. Vo výsledku skontrolujte „Predpokladané doručenie“ alebo „Aktualizovaný termín doručenia“. Pri osobnom odbere si pozrite čas pripravenia.",
-      "Termín sa zobrazí iba vtedy, ak ho obsahuje záznam. Pri chýbajúcom alebo neaktuálnom termíne kontaktujte uvedenú pobočku."
+      "ETA (odhadovaný čas príchodu) je predpokladaný, nie garantovaný termín doručenia. Po vyhľadaní zásielky cez „Číslo zásielky“ a „Sledovať“ skontrolujte „Predpokladané doručenie“ alebo „Aktualizovaný termín doručenia“; pri osobnom odbere čas pripravenia.",
+      "Aktualizovaný termín sa môže zmeniť spolu so stavom zásielky. Ak termín v zázname chýba alebo je neaktuálny, zavolajte na pobočku uvedenú v detaile."
     ],
     actions: [{ label: "Skontrolovať zásielku", href: "index.html#tracking-form" }],
     followUps: ["parcel-location", "parcel-issue"]
   },
   "delivery-change": {
     paragraphs: [
-      "1. V „Sledovanie zásielky“ zadajte číslo a stlačte „Sledovať“. 2. Pri stave „Prijatá“ alebo „V preprave“ stlačte „Upraviť doručenie“. 3. Upravte dostupné údaje a stlačte „Uložiť zmeny“.",
-      "Ak tlačidlo chýba, stav zásielky úpravu nepovoľuje. Zmenu si potvrďte s dopravcom alebo pobočkou."
+      "Doručenie možno upraviť len pri stave „Prijatá“ alebo „V preprave“. Vyhľadajte zásielku v „Sledovanie zásielky“, stlačte „Upraviť doručenie“, zmeňte ponúknutý spôsob/adresu alebo termín a vyberte „Uložiť zmeny“.",
+      "V tomto prototype sa zmena uloží iba v prehliadači a dopravcovi sa neodošle. Ak tlačidlo chýba, stav už úpravu nepovoľuje; kontaktujte pobočku alebo podporu."
     ],
     actions: [{ label: "Otvoriť sledovanie zásielky", href: "index.html#tracking-form" }],
     followUps: ["delivery-blocked", "parcel-issue"]
   },
   "delivery-blocked": {
     paragraphs: [
-      "1. V „Sledovanie zásielky“ zadajte číslo a stlačte „Sledovať“. 2. Skontrolujte stav. Tlačidlo „Upraviť doručenie“ je dostupné pri stavoch „Prijatá“ a „V preprave“.",
-      "Pri stavoch „V doručovaní“ a „Doručená“ zmena nie je dostupná. Kontaktujte pobočku z detailu alebo podporu a uveďte číslo zásielky."
+      "Tlačidlo „Upraviť doručenie“ sa zobrazuje iba pri stavoch „Prijatá“ a „V preprave“, keď je zmena v tomto prototype povolená.",
+      "Pri „V doručovaní“ už zásielka smeruje na doručenie a pri „Doručená“ je proces ukončený, preto formulár zmenu neponúkne. Ak treba riešiť výnimku, kontaktujte pobočku z detailu a uveďte číslo zásielky."
     ],
     actions: [{ label: "Pozrieť stav zásielky", href: "index.html#tracking-form" }],
     followUps: ["delivery-change", "support"]
   },
   "parcel-issue": {
     paragraphs: [
-      "1. Vyhľadajte zásielku cez „Číslo zásielky“ a „Sledovať“. 2. Pri meškaní skontrolujte posledný stav a aktualizovaný termín. Ak sa nenašla, porovnajte číslo s potvrdením od odosielateľa.",
-      "Ak problém trvá, kontaktujte odosielateľa alebo pobočku pri zásielke; podpore uveďte číslo zásielky a stručný opis problému."
+      "Meškanie znamená, že záznam uvádza posunutý termín; samo osebe neznamená stratu zásielky. V „Sledovanie zásielky“ zadajte číslo, stlačte „Sledovať“ a porovnajte stav s „Aktualizovaným termínom doručenia“.",
+      "Pri firemnej objednávke rozbaľte „Označený problém“: napríklad TEST-OBJ-002 uvádza nepotvrdenú pripravenosť príjemcu. Ak dôvod alebo nový termín chýba, kontaktujte odosielateľa či pobočku s číslom zásielky; všeobecnú príčinu si nevymýšľajte."
     ],
     actions: [
       { label: "Otvoriť sledovanie zásielky", href: "index.html#tracking-form" },
@@ -460,8 +460,8 @@ const assistantAnswers = {
   },
   "personal-pickup": {
     paragraphs: [
-      "1. V „Sledovanie zásielky“ vyhľadajte svoju zásielku. 2. V detaile skontrolujte výdajný sklad, adresu, otváracie hodiny a pokyny na prevzatie. 3. Mapu otvoríte tlačidlom „Otvoriť mapu výdajného skladu“.",
-      "Ak sa údaje nezobrazia, overte číslo zásielky alebo kontaktujte podporu."
+      "Osobný odber je možný, keď detail zásielky uvádza stav „Pripravená na osobný odber“. Vyhľadajte ju cez „Číslo zásielky“ a „Sledovať“, potom skontrolujte výdajný sklad, adresu, otváracie hodiny a pokyny.",
+      "V pokynoch ukážkového záznamu sa vyžaduje číslo zásielky a doklad totožnosti. Mapu otvoríte cez „Otvoriť mapu výdajného skladu“. Uloženie je dočasné na vyzdvihnutie, nie dlhodobé skladovanie zásob; tlačidlo „Simulovať prevzatie zásielky“ mení iba demo stav."
     ],
     actions: [
       { label: "Otvoriť sledovanie zásielky", href: "index.html#tracking-form" },
@@ -472,24 +472,24 @@ const assistantAnswers = {
   },
   "price-estimate": {
     paragraphs: [
-      "1. Otvorte „Kalkulačka prepravy“. 2. Vyplňte „Mesto nakládky“, „Mesto vykládky“ a parametre zásielky; pre vzdialenosť vyberte adresy z návrhov. 3. Stlačte „Vypočítať prepravu“.",
-      "Výsledok je orientačný, podľa ilustračných sadzieb, bez DPH a príplatkov. Pri nebezpečnom alebo neznámom náklade výpočet nestačí; vyžiadajte si individuálne nacenenie."
+      "Orientačnú cenu vypočíta „Kalkulačka prepravy“ z cestnej vzdialenosti, objemu, hmotnosti a zvolenej preferencie LTL/FTL. Vyberte obe adresy z návrhov a zadajte počet kusov a rozmery vrátane obalu.",
+      "Ilustračná sadzba LTL je max(50 €, 30 € + 0,60 €/km + 12 €/m³ + 0,03 €/kg); FTL je max(180 €, 110 € + 1,15 €/km + 5 €/m³ + 0,01 €/kg). Výsledok nezahŕňa DPH ani príplatky a nie je ponukou; bez vypočítanej trasy sa cena nezobrazí. Nebezpečný alebo neznámy náklad vyžaduje individuálne nacenenie."
     ],
     actions: [{ label: "Otvoriť kalkulačku", href: "kalkulacka.html#calculator-form" }],
     followUps: ["book-transport", "ltl-ftl"]
   },
   "book-transport": {
     paragraphs: [
-      "1. Na „Služby a preprava“ otvorte „Objednať prepravu“. 2. Vyplňte „Typ zásielky“, adresy a časy nakládky/vykládky, počet kusov, hmotnosť, rozmery, „Typ prepravy“ a „Kontaktný e-mail“. 3. Stlačte „Odoslať“; názov firmy je voliteľný.",
-      "Počet kusov musí byť kladné celé číslo a vykládka nesmie predchádzať nakládke. Pokračovanie z kalkulačky predvyplní parametre zásielky. Ak formulár hlási chybu, skontrolujte povinné polia a časy; odoslanie je dopyt, nie potvrdená preprava."
+      "Prepravu si vyžiadate vo formulári „Objednať prepravu“ na stránke „Služby a preprava“; jeho odoslanie je dopyt, nie prijatá ani rezervovaná preprava. Zvoľte balenie: Paleta, Krabica / kartón, Prepravka / box, Debna, Vrece / Big bag, Sud / kanister, Bez obalu alebo Iné.",
+      "Pri „Iné“ povinne vyplňte „Spresnite typ balenia“. Pri „Bez obalu“ alebo neštandardnom balení je potrebné individuálne posúdenie. Zadajte slovenskú nakládku/vykládku, časy, počet kusov, vonkajšie rozmery a hmotnosť vrátane obalu a palety; vykládka nesmie predchádzať nakládke. Názov firmy je pre hosťa voliteľný."
     ],
     actions: [{ label: "Otvoriť objednávkový formulár", href: "sluzby.html#objednanie-prepravy" }],
     followUps: ["price-estimate", "destinations", "ltl-ftl"]
   },
   destinations: {
     paragraphs: [
-      "1. Pred vyplnením objednávky si overte, či je vaša trasa obsluhovaná. 2. Pri otázke podpore uveďte presné miesto nakládky aj vykládky.",
-      "Web neobsahuje úplný potvrdený zoznam krajín. Návrh adresy v európskom vyhľadávaní neznamená dostupnú prepravnú službu; pred odoslaním dopytu si trasu potvrďte."
+      "Kalkulačka a objednávkový formulár prijímajú prepravu iba medzi adresami na Slovensku. Vyhľadávanie aj kontrola ručného zadania sú obmedzené na slovenské výsledky.",
+      "Ak zadáte Brno, Ostravu, Viedeň alebo Budapešť ako miesto prepravy, formulár ich odmietne; slovenská ulica či obec s podobným názvom zostane platná, ak ju API potvrdí na Slovensku. Pre trasu mimo SR tento web objednávku nepodporuje."
     ],
     actions: [
       { label: "Otvoriť objednávkový formulár", href: "sluzby.html#objednanie-prepravy" },
@@ -499,114 +499,115 @@ const assistantAnswers = {
   },
   "ltl-ftl": {
     paragraphs: [
-      "1. V poli „Typ prepravy“ vyberte „Zberná preprava (LTL)“, ak sa náklad delí o vozidlo s ďalšími zásielkami. 2. Vyberte „Celovozová preprava (FTL)“, ak má vozidlo slúžiť jednej preprave.",
-      "Výber je iba preferencia, nie potvrdenie dostupnosti ani rezervácia. Ak si nie ste istí, zvoľte „Neviem, poraďte mi“ a odošlite dopyt."
+      "LTL (zberná preprava) spája vašu zásielku s ďalšími zásielkami v jednom vozidle; FTL (celovozová preprava) je určená pre potrebu celého vozidla. Napríklad niekoľko krabíc môže byť vhodných na LTL, ak to rozmery a dostupnosť umožnia.",
+      "V objednávke vyberte pole „Typ prepravy“. Ide o preferenciu, nie rezerváciu ani potvrdenie dostupnosti. Ak si nie ste istí, zvoľte „Neviem, poraďte mi“; konkrétny spôsob sa potvrdzuje až pri vybavení dopytu."
     ],
     actions: [{ label: "Vybrať preferenciu v objednávke", href: "sluzby.html#objednanie-prepravy" }],
     followUps: ["price-estimate", "book-transport"]
   },
   "zone-for-whom": {
     paragraphs: [
-      "Osobný účet ponúka prehľad priradených zásielok, históriu, adresy a upozornenia. Firemný účet poskytuje objednávky, prepravy a podľa využívaných služieb aj sklad a vratky.",
-      "Pri registrácii si vyberte typ účtu. Sledovanie zásielky aj objednanie prepravy zostávajú dostupné bez registrácie."
+      "Osobný účet slúži na priradené zásielky, históriu, uložené adresy a upozornenia; firemný účet zobrazuje objednávky a prepravy a pri aktívnej službe aj sklad či vratky.",
+      "Pri registrácii zvoľte „Osobný účet“ alebo „Firemný účet“. Bez účtu môžete použiť „Sledovanie zásielky“ aj „Objednať prepravu“; firemné prehľady bez prihlásenia dostupné nie sú."
     ],
     actions: [{ label: "Otvoriť Môj No Limit", href: "moje-no-limit.html" }],
     followUps: ["sign-in", "register"]
   },
   "sign-in": {
     paragraphs: [
-      "1. Otvorte „Môj No Limit“. 2. Zadajte prihlasovacie údaje. 3. Stlačte „Prihlásiť sa“. Podľa typu účtu sa otvorí osobná alebo firemná zóna.",
-      "Ak účet ešte nemáte, môžete si ho vytvoriť cez registráciu."
+      "Prihlásenie prebehne po zadaní e-mailu alebo používateľského mena a hesla do formulára „Prihlásenie“ na stránke „Môj No Limit“.",
+      "V demonštrácii sú dostupné `demo.logistika`/`Demo123!`, `demo.osoba`/`Demo123!` a pripravený firemný účet `demologistics@gmail.com`/`12345`. Ide o lokálny prototyp bez backendovej autentifikácie; nepoužívajte svoje skutočné heslo. Ak účet nemáte, zvoľte „Registrovať sa“."
     ],
     actions: [{ label: "Otvoriť prihlásenie", href: "moje-no-limit.html" }],
     followUps: ["zone-for-whom", "register"]
   },
   register: {
     paragraphs: [
-      "1. Otvorte registráciu. 2. Vyberte osobný alebo firemný účet. 3. Vyplňte požadované údaje a potvrďte registráciu.",
-      "Po vytvorení účtu pokračujte na prihlasovaciu stránku."
+      "Účet vytvoríte na stránke „Registrácia“ výberom „Osobný účet“ alebo „Firemný účet“ a vyplnením povinných polí.",
+      "IČO sa kontroluje modulo 11 a DIČ/IČ DPH iba podľa formátu; neoveruje sa existencia firmy v registri. Všeobecné demo účty používajú `Demo123!`; presný profil Demo Logistics s. r. o. používa `12345` a po odoslaní je označený ako pripravený demo účet. Nový účet sa ukladá iba v relácii prehliadača, nejde o skutočnú registráciu ani sa neposiela e-mail."
     ],
     actions: [{ label: "Otvoriť registráciu", href: "registracia.html" }],
     followUps: ["zone-for-whom", "sign-in"]
   },
   "my-shipments": {
-    paragraphs: ["V osobnom účte otvorte „Moje zásielky“. Nájdete tam priradené zásielky, ich stav, polohu a dostupný termín. Z detailu môžete podľa stavu upraviť doručenie alebo pozrieť informácie o osobnom odbere."],
+    paragraphs: ["V osobnom účte nájdete svoje priradené zásielky v časti „Moje zásielky“; pri každej je stav, posledná zaznamenaná poloha a dostupný termín.", "Otvorte „Detail a zmena doručenia“ pri zásielke, ak chcete skontrolovať viac údajov. Úprava je dostupná len pri stavoch „Prijatá“ a „V preprave“; ukážkové záznamy nie sú živým sledovaním."],
     actions: [{ label: "Otvoriť moje zásielky", href: "osobny-ucet.html#moje-zasielky" }],
     followUps: ["shipment-history", "notifications", "delivery-change"]
   },
   "shipment-history": {
-    paragraphs: ["V osobnom účte otvorte „História“. Nájdete tam doručené a prevzaté zásielky aj odkazy na ich detail."],
+    paragraphs: ["Časť „História“ v osobnom účte obsahuje doručené alebo osobne prevzaté zásielky a ich odkazy na detail.", "Ak je história prázdna, k účtu zatiaľ nie je priradený dokončený záznam. V tomto prototype sa história automaticky nesynchronizuje so živým dopravcom."],
     actions: [{ label: "Otvoriť históriu", href: "osobny-ucet.html#historia" }],
     followUps: ["my-shipments", "addresses"]
   },
   addresses: {
-    paragraphs: ["V osobnom účte otvorte „Moje adresy“. Môžete pridať, upraviť alebo odstrániť adresu a nastaviť predvolenú adresu, spôsob doručenia, preferovaný čas a odberné miesto. Preferovaný čas nie je garantovaný."],
+    paragraphs: ["V osobnom účte otvorte „Moje adresy“ a vyplňte „Označenie adresy“ a „Adresa“; adresu vyberte z návrhov alebo ju zadajte ručne, potom stlačte „Uložiť adresu“.", "Pri uloženej adrese použite „Upraviť“, „Odstrániť“ alebo „Nastaviť ako predvolenú“. V časti „Preferencie doručenia“ uložte spôsob a odberné miesto tlačidlom „Uložiť preferencie“; preferovaný čas je iba požiadavka, nie garantovaný termín. Údaje sa ukladajú v tejto karte."],
     actions: [{ label: "Otvoriť moje adresy", href: "osobny-ucet.html#moje-adresy" }],
     followUps: ["personal-profile", "my-shipments"]
   },
   notifications: {
-    paragraphs: ["V časti „Moje zásielky“ otvorte tlačidlo „Upozornenia“. Nájdete tam správy súvisiace so zásielkami a môžete ich označiť ako prečítané."],
+    paragraphs: ["Upozornenia otvoríte tlačidlom „Upozornenia“ v časti „Moje zásielky“; panel zobrazuje správy o priradených zásielkach, termínoch alebo osobnom odbere.", "Tlačidlom „Označiť všetky ako prečítané“ zmeníte ich stav. Ide o upozornenia v prototype, nie o push správy od dopravcu."],
     actions: [{ label: "Otvoriť moje zásielky", href: "osobny-ucet.html#moje-zasielky" }],
     followUps: ["my-shipments", "shipment-history"]
   },
   "personal-profile": {
-    paragraphs: ["V osobnom účte otvorte „Môj účet“, upravte osobné alebo kontaktné údaje a stlačte „Uložiť údaje“."],
+    paragraphs: ["Osobné meno, priezvisko, e-mail a telefón upravíte v časti „Môj účet“ a uložíte tlačidlom „Uložiť údaje“.", "Polia sa kontrolujú na formát; zmena sa uloží iba do relácie tejto karty a neaktualizuje žiadny externý účet."],
     actions: [{ label: "Otvoriť môj účet", href: "osobny-ucet.html#moj-ucet" }],
     followUps: ["addresses", "my-shipments"]
   },
   orders: {
     paragraphs: [
-      "1. Vo firemnej zóne otvorte „Objednávky“. 2. Vyhľadajte číslo alebo zvoľte filter stavu. 3. Kliknite na „Označený problém“, ak chcete zobraziť príčinu a odporúčaný postup."
+      "Firemné objednávky nájdete v sekcii „Objednávky“. Do „Vyhľadať podľa čísla“ zadajte číslo objednávky, v „Filter podľa stavu“ vyberte stav a cez „Zobraziť“ otvorte detail.",
+      "Ak riadok nesie označenie „Označený problém“, rozbaľte ho: detail uvádza konkrétnu príčinu, možný vplyv na termín a odporúčaný krok. Ak zoznam záznam neobsahuje, k účtu nie je priradený; zobrazené údaje sú ukážkové."
     ],
     actions: [{ label: "Otvoriť objednávky", href: "objednavky.html" }],
     followUps: ["stock", "returns", "transports"]
   },
   stock: {
     paragraphs: [
-      "1. Vo firemnej zóne otvorte „Sklad“ — nadpis stránky je „Moje skladové zásoby“. 2. Vyhľadajte názov alebo kód, prípadne vo filtri „Filtrovať zásoby“ zvoľte „Nízke zásoby“.",
-      "Zásoby predstavujú tovar vašej firmy a zobrazujú sa pri aktívnej skladovacej službe."
+      "Skladové položky otvoríte vo firemnej zóne cez „Sklad“; každá ukazuje kód, názov, aktuálne množstvo a minimálny limit.",
+      "Názov alebo kód zadajte do „Vyhľadať podľa názvu alebo kódu“ a stav pod limitom zobrazíte vo filtri „Filtrovať zásoby“ → „Nízke zásoby“. Prehľad sa zobrazí len účtu s aktívnou skladovacou službou; čísla na tejto stránke sú ukážkové, nie živý skladový systém."
     ],
     actions: [{ label: "Otvoriť skladové zásoby", href: "sklad.html" }],
     followUps: ["minimum-stock", "orders", "transports"]
   },
   "minimum-stock": {
     paragraphs: [
-      "1. V sekcii „Sklad“ skontrolujte pri položke „Minimálny limit“. 2. Ak zásoba klesne pod túto hranicu, položka sa označí ako nízka a nájdete ju cez „Filtrovať zásoby“ → „Nízke zásoby“.",
-      "Limit je upozornenie, nie automatické doobjednanie ani doplnenie tovaru. Ak položku nevidíte, skontrolujte filter a aktívnu skladovaciu službu."
+      "Minimálny limit zásob je hranica, pod ktorou sa položka označí ako „Nízke zásoby“; porovnáva sa aktuálne množstvo s limitom.",
+      "Napríklad ukážková Krabica má 85 ks pri minime 100 ks, preto sa zobrazí medzi nízkymi zásobami. V „Sklad“ zvoľte „Filtrovať zásoby“ → „Nízke zásoby“. Upozornenie nevytvorí objednávku ani zásoby automaticky nedoplní."
     ],
     actions: [{ label: "Otvoriť skladové zásoby", href: "sklad.html" }],
     followUps: ["stock", "orders"]
   },
   returns: {
     paragraphs: [
-      "1. Vo firemnej zóne otvorte „Vratky“. 2. Skontrolujte číslo vratky, súvisiacu objednávku a stav spracovania.",
-      "„Vratky“ je prehľad, nie formulár na založenie vratky. Ak záznam chýba, overte objednávku v sekcii „Objednávky“ a kontaktujte podporu."
+      "V sekcii „Vratky“ nájdete evidované vratky s číslom vratky, súvisiacou objednávkou, vrátenou položkou a stavom spracovania.",
+      "Stránka je len prehľad a neobsahuje tlačidlo na založenie novej vratky. Ak potrebujete vrátenie začať alebo záznam chýba, otvorte súvisiacu objednávku v „Objednávky“ a kontaktujte podporu s jej číslom a názvom položky."
     ],
     actions: [{ label: "Otvoriť vratky", href: "vratky.html" }],
     followUps: ["orders", "transports", "support"]
   },
   transports: {
-    paragraphs: ["Vo firemnej zóne otvorte „Prepravy“. Pri každej preprave nájdete dostupný stav, polohu, termín a kontakt."],
+    paragraphs: ["Firemné prepravy nájdete v časti „Prepravy“; karta uvádza číslo, stav, poslednú zaznamenanú polohu, pôvodný alebo aktualizovaný termín a kontakt.", "Meškanie je rozdiel oproti pôvodnému termínu; nový termín sa zobrazuje iba vtedy, ak je v zázname. Údaje sú v tomto prototype ukážkové a nie sú živou telemetriou dopravcu."],
     actions: [{ label: "Otvoriť prepravy", href: "prepravy.html" }],
     followUps: ["orders", "book-transport", "support"]
   },
   "business-profile": {
-    paragraphs: ["Vo firemnej zóne otvorte „Účet“, upravte firemné a kontaktné údaje a uložte zmeny. Názov firmy a e-mail sa predvyplnia pri objednávaní prepravy."],
+    paragraphs: ["Firemné údaje upravíte v časti „Účet“ a uložíte tlačidlom „Uložiť firemné údaje“; obchodné meno a e-mail sa potom predvyplnia v objednávke.", "IČO sa kontroluje modulo 11 a DIČ/IČ DPH iba podľa formátu, nie v registri spoločností. Údaje sa ukladajú do localStorage tohto prehliadača a neodosielajú sa do firemnej databázy."],
     actions: [{ label: "Otvoriť firemný účet", href: "ucet.html" }],
     followUps: ["orders", "transports"]
   },
   "warehouse-map": {
     paragraphs: [
-      "1. V pätičke stlačte kartu „Kde nás nájdete?“. 2. V modálnom okne vyberte značku lokality. Adresy: sídlo — Senecká cesta 2/A, Ivanka pri Dunaji; Sklad Žilina — SNP 170, Strečno; Sklad Banská Bystrica — Zvolenská cesta 23; Logistické centrum Košice — Andreja Kvasa 1678/3.",
-      "Ak mapa nie je otvorená, povoľte jej okno tlačidlom v pätičke; pri osobnom odbere použite „Otvoriť mapu výdajného skladu“ v detaile zásielky. Adresy a značky sa zobrazia po výbere lokality."
+      "Interaktívnu mapu otvoríte kartou „Kde nás nájdete?“ v pätičke a kliknutím na značku vyberiete lokalitu; zobrazí sa jej názov a adresa.",
+      "Mapa obsahuje sídlo na Seneckej ceste 2/A v Ivanke pri Dunaji, Sklad Žilina na SNP 170 v Strečne, sklad v Banskej Bystrici na Zvolenskej ceste 23 a Logistické centrum Košice na Andreja Kvasa 1678/3. Pri osobnom odbere otvorte v detaile zásielky „Otvoriť mapu výdajného skladu“."
     ],
     actions: [{ label: "Otvoriť interaktívnu mapu", type: "map" }],
     followUps: ["support", "personal-pickup"]
   },
   support: {
     paragraphs: [
-      "1. V pätičke nájdite sekciu „Telefón“ alebo „E-mail“ a kliknite na číslo alebo adresu. 2. Pri zásielke či objednávke uveďte číslo a stručný opis problému. Zverejnené hodiny sú utorok – piatok 11:00–19:00 a sobota 09:00–15:00; nedeľa a pondelok sú zatvorené.",
-      "Ak potrebujete pomoc so zásielkou, priložte jej číslo; pri preprave uveďte trasu nakládky a vykládky."
+      "Podporu kontaktujete cez telefón +421 111 000 111 alebo e-mail nolimit.logistics.project@gmail.com v pätičke; uveďte číslo zásielky/objednávky a stručne opíšte problém.",
+      "Zverejnené otváracie hodiny sú utorok–piatok 11:00–19:00 a sobota 09:00–15:00; v nedeľu a pondelok je zatvorené. Pri dopyte na prepravu doplňte adresy nakládky a vykládky."
     ],
     actions: [
       { label: "Otvoriť kontakty", href: "index.html#footer-contact" },
@@ -1022,7 +1023,7 @@ function assistantViewMessage(view) {
       ["parcel-location", "parcel-eta", "delivery-change", "personal-pickup"].includes(view.id);
     return {
       paragraphs: personalShipment
-        ? [...answer.paragraphs, "Priradené zásielky nájdete aj v osobnom účte v časti „Moje zásielky“."]
+        ? answer.paragraphs
         : answer.paragraphs,
       actions: personalShipment
         ? [{ label: "Otvoriť moje zásielky", href: "osobny-ucet.html#moje-zasielky" }, ...answer.actions]

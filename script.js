@@ -190,6 +190,33 @@ const formValidationErrors = new WeakMap();
 const formRequiredMessage = "Toto pole je povinné.";
 const standardEmailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/u;
 const humanNamePattern = /^\p{L}+(?:[ '\u2019-]\p{L}+)*$/u;
+const dedicatedDemoBusiness = Object.freeze({
+  type: "business",
+  login: "demologistics@gmail.com",
+  company: "Demo Logistics s. r. o.",
+  ico: "12345678",
+  dic: "1234567891",
+  icDph: "SK1234567891",
+  address: "SNP 170, 013 24 Strečno",
+  contact: "Yaroslava Triasoruk",
+  phone: "+421 111 000 111",
+  email: "demologistics@gmail.com",
+  password: "12345",
+  hasStorageService: true
+});
+
+function matchesDedicatedDemoBusinessProfile(form) {
+  if (!form || form.id !== "register-form" || form.elements.accountType?.value !== "business") return false;
+  return ["company", "ico", "dic", "icDph", "address", "contact", "phone", "email"]
+    .every((name) => String(form.elements[name]?.value || "").trim() === dedicatedDemoBusiness[name]);
+}
+
+function matchesDedicatedDemoBusinessRegistration(form) {
+  return matchesDedicatedDemoBusinessProfile(form) &&
+    form.elements.password?.value === dedicatedDemoBusiness.password &&
+    form.elements.confirm?.value === dedicatedDemoBusiness.password;
+}
+
 const postalCodePatterns = {
   AL: /\b\d{4}\b/,
   AD: /\bAD\s?\d{3}\b/i,
@@ -336,7 +363,10 @@ function formFieldMessage(field) {
 
   if (field.name === "ico") {
     if (!/^\d{8}$/.test(value)) return "IČO musí obsahovať 8 číslic.";
-    if (!validSlovakIco(value)) return "Zadané IČO nemá platnú kontrolnú číslicu.";
+    if (!validSlovakIco(value) &&
+        !(value === dedicatedDemoBusiness.ico && matchesDedicatedDemoBusinessProfile(field.form))) {
+      return "Zadané IČO nemá platnú kontrolnú číslicu.";
+    }
   }
   if (field.name === "dic" && !/^\d{10}$/.test(value)) {
     return "DIČ musí obsahovať 10 číslic.";
@@ -348,9 +378,11 @@ function formFieldMessage(field) {
     const restrictedCountry = field.dataset.countryRestriction?.toUpperCase();
     const explicitCountry = explicitAddressCountryCode(value);
     if (restrictedCountry && explicitCountry && explicitCountry !== restrictedCountry) {
-      return "Adresa musí byť na území Slovenskej republiky.";
+      return "Preprava je dostupná iba na území Slovenska.";
     }
-    if (!addressHasValidPostcode(field, value)) return "Zadajte platné PSČ.";
+    if ((!restrictedCountry || explicitCountry) && !addressHasValidPostcode(field, value)) {
+      return "Zadajte platné PSČ.";
+    }
   }
   if (["firstName", "lastName", "contact"].includes(field.name) && !humanNamePattern.test(value)) {
     return "Zadajte platné meno bez číslic.";
@@ -370,7 +402,11 @@ function formFieldMessage(field) {
     }
   }
   if (field.name === "password" && ["login-form", "register-form"].includes(field.form?.id) &&
-      value !== "Demo123!") {
+      value !== "Demo123!" &&
+      !(value === dedicatedDemoBusiness.password && (
+        matchesDedicatedDemoBusinessProfile(field.form) ||
+        (field.form.id === "login-form" && field.form.elements.login?.value.trim().toLowerCase() === dedicatedDemoBusiness.login)
+      ))) {
     return "Heslo nespĺňa požadované podmienky.";
   }
   if (field.name === "confirm" && field.form?.elements.password?.value !== field.value) {
@@ -474,6 +510,16 @@ function validateFormField(field) {
   return !message;
 }
 
+function validateRestrictedAddressField(field) {
+  if (!field?.dataset.countryRestriction || !String(field.value || "").trim()) return;
+  const value = field.value.trim();
+  window.NoLimitLocationSearch?.validateRestrictedAddress(field).then((result) => {
+    if (field.value.trim() !== value) return;
+    if (result.valid) clearFormFieldError(field);
+    else showFormFieldError(field, result.message);
+  });
+}
+
 function validateWholeForm(form, focusFirst = true) {
   let firstInvalid = null;
   const checkedGroups = new Set();
@@ -502,7 +548,10 @@ function bindFormValidation(form, { validateOnSubmit = true } = {}) {
   form.addEventListener("focusout", (event) => {
     const field = event.target;
     if (!field.matches?.("input, select, textarea") || ["radio", "checkbox"].includes(field.type)) return;
-    if (String(field.value ?? "").trim()) validateFormField(field);
+    if (String(field.value ?? "").trim()) {
+      validateFormField(field);
+      validateRestrictedAddressField(field);
+    }
   }, true);
   form.addEventListener("input", (event) => {
     const field = event.target;
@@ -519,6 +568,13 @@ function bindFormValidation(form, { validateOnSubmit = true } = {}) {
     if (field.name === "loading-time") {
       const deliveryTime = field.form?.elements["delivery-time"];
       if (deliveryTime?.getAttribute("aria-invalid") === "true") validateFormField(deliveryTime);
+    }
+    if (field.form?.id === "register-form") {
+      Array.from(field.form.elements).forEach((candidate) => {
+        if (candidate !== field && candidate.getAttribute?.("aria-invalid") === "true") {
+          validateFormField(candidate);
+        }
+      });
     }
   }, true);
   form.addEventListener("change", (event) => {
@@ -720,14 +776,15 @@ function locationMatchScore(query, fields) {
     { key: "settlement", weight: 8 },
     { key: "district", weight: 7 },
     { key: "locality", weight: 6 },
+    { key: "country", weight: 4 },
     { key: "placeName", weight: 8 },
     { key: "companyName", weight: 5 }
   ].map((field) => ({ ...field, tokens: locationTextTokens(fields[field.key]) }));
   const numberTokens = queryTokens.filter((token) => /^\d+$/.test(token));
-  if (numberTokens.length && !["street", "houseNumber", "postcode"].some((key) => {
-    const tokens = weightedFields.find((field) => field.key === key).tokens;
-    return numberTokens.every((token) => tokens.includes(token));
-  })) return null;
+  const addressNumberFields = weightedFields.filter((field) =>
+    ["street", "houseNumber", "postcode"].includes(field.key)
+  );
+  if (numberTokens.some((token) => !addressNumberFields.some((field) => field.tokens.includes(token)))) return null;
 
   let score = 0;
   for (const queryToken of queryTokens) {
@@ -785,6 +842,86 @@ async function photonApiFeatures(query, options, signal) {
   if (!response.ok) throw new Error(`Geokódovanie vrátilo HTTP ${response.status}.`);
   const data = await response.json();
   return Array.isArray(data.features) ? data.features : [];
+}
+
+async function validateRestrictedAddress(field) {
+  const restriction = field?.dataset.countryRestriction?.toUpperCase();
+  const value = String(field?.value || "").trim();
+  if (!restriction || !value) return { valid: true };
+
+  const explicitCountry = explicitAddressCountryCode(value);
+  if (explicitCountry && explicitCountry !== restriction) {
+    return { valid: false, message: "Preprava je dostupná iba na území Slovenska." };
+  }
+  if (field.dataset.countryCode === restriction) return { valid: true };
+  if (field.dataset.countryCode && field.dataset.countryCode !== restriction) {
+    return { valid: false, message: "Preprava je dostupná iba na území Slovenska." };
+  }
+  const companyMatch = companyLocationSuggestions.some((location) =>
+    location.countrycode === restriction && locationMatchScore(value, {
+      street: location.streetLine,
+      postcode: location.postcode,
+      settlement: location.settlement,
+      country: location.country,
+      companyName: location.companyName
+    }) !== null
+  );
+  if (companyMatch) {
+    field.dataset.countryCode = restriction;
+    return { valid: true };
+  }
+
+  try {
+    const features = await photonApiFeatures(value, { countrycode: restriction }, new AbortController().signal);
+    const queryTokens = locationTextTokens(value);
+    const strictSingleName = queryTokens.length === 1 && !/^\d+$/.test(queryTokens[0]);
+    const match = features.some((feature, index) => {
+      if (!isSupportedEuropeanFeature(feature) ||
+          String(feature.properties?.countrycode || "").toUpperCase() !== restriction ||
+          !Array.isArray(feature.geometry?.coordinates) ||
+          feature.geometry.coordinates.length < 2 ||
+          !feature.geometry.coordinates.every(Number.isFinite)) return false;
+      const fields = photonFeatureFields(feature);
+      if (strictSingleName && ![
+        fields.placeName,
+        fields.settlement,
+        fields.street,
+        fields.district,
+        fields.locality
+      ].some((candidate) => candidate && normalizeLocationText(candidate) === normalizeLocationText(value))) {
+        return false;
+      }
+      const suggestion = geocoderSuggestion(feature, index, value);
+      return Boolean(suggestion && suggestion.relevance !== null);
+    });
+    if (!match) return { valid: false, message: "Preprava je dostupná iba na území Slovenska." };
+    field.dataset.countryCode = restriction;
+    return { valid: true };
+  } catch (error) {
+    return {
+      valid: false,
+      message: error.name === "AbortError"
+        ? "Adresu sa nepodarilo overiť. Skúste to znova."
+        : "Adresu sa nepodarilo overiť. Skúste to znova."
+    };
+  }
+}
+
+async function validateRestrictedAddresses(form) {
+  const fields = Array.from(form?.querySelectorAll("[data-country-restriction]") || []);
+  let firstInvalid = null;
+  for (const field of fields) {
+    if (field.disabled || field.closest("[hidden]") || !field.value.trim()) continue;
+    const result = await validateRestrictedAddress(field);
+    if (result.valid) {
+      if (field.getAttribute("aria-invalid") === "true") clearFormFieldError(field);
+      continue;
+    }
+    showFormFieldError(field, result.message);
+    firstInvalid ||= field;
+  }
+  if (firstInvalid) firstInvalid.focus();
+  return !firstInvalid;
 }
 
 function geocoderSuggestion(feature, index, query, parentCity = "") {
@@ -956,7 +1093,9 @@ function setupLocationAutocomplete(input) {
     if (!suggestions.length) {
       list.hidden = true;
       input.setAttribute("aria-expanded", "false");
-      status.textContent = "Pre zadaný názov sa nenašiel návrh. Adresu môžete doplniť ručne.";
+      status.textContent = input.dataset.countryRestriction?.toUpperCase() === "SK"
+        ? "Preprava je dostupná iba na území Slovenska."
+        : "Pre zadaný názov sa nenašiel návrh. Adresu môžete doplniť ručne.";
       return;
     }
 
@@ -1238,7 +1377,11 @@ function setupLocationAutocomplete(input) {
   });
 }
 
-window.NoLimitLocationSearch = Object.freeze({ setup: setupLocationAutocomplete });
+window.NoLimitLocationSearch = Object.freeze({
+  setup: setupLocationAutocomplete,
+  validateRestrictedAddress,
+  validateRestrictedAddresses
+});
 document.querySelectorAll("[data-location-autocomplete]").forEach(setupLocationAutocomplete);
 
 document.querySelectorAll(".password-toggle").forEach((button) => {
@@ -1748,6 +1891,8 @@ function getAccounts() {
     phone: "+421 900 000 001",
     hasStorageService: true
   }, {
+    ...dedicatedDemoBusiness
+  }, {
     login: "demo.osoba",
     type: "personal",
     firstName: "Demo",
@@ -1791,6 +1936,17 @@ if (loginForm) {
 const registerForm = document.querySelector("#register-form");
 if (registerForm) {
   const fields = document.querySelector("#registration-fields");
+  const passwordHint = document.querySelector("#register-password-help");
+  const confirmationHint = document.querySelector("#register-confirm-help");
+  function updateDemoPasswordHints() {
+    const isDedicatedDemo = matchesDedicatedDemoBusinessProfile(registerForm);
+    const examplePassword = isDedicatedDemo ? dedicatedDemoBusiness.password : "Demo123!";
+    registerForm.elements.password.placeholder = examplePassword;
+    if (passwordHint) passwordHint.textContent = isDedicatedDemo
+      ? "Pre tento demo firemný účet použite heslo 12345."
+      : "V tomto režime použite heslo Demo123!.";
+    if (confirmationHint) confirmationHint.textContent = `Zopakujte heslo ${examplePassword}.`;
+  }
   function updateRegistrationType() {
     const type = registerForm.elements.accountType.value;
     fields.hidden = !type;
@@ -1803,8 +1959,10 @@ if (registerForm) {
       input.required = active && input.name !== "icDph";
       if (!active) window.NoLimitFormValidation.clearFieldError(input);
     });
+    updateDemoPasswordHints();
   }
   registerForm.addEventListener("change", updateRegistrationType);
+  registerForm.addEventListener("input", updateDemoPasswordHints);
   updateRegistrationType();
   registerForm.addEventListener("submit", (event) => {
     event.preventDefault();
@@ -1812,13 +1970,18 @@ if (registerForm) {
     const message = document.querySelector("#register-message");
     const email = data.get("email").trim().toLowerCase();
     const login = email;
-    const password = data.get("password");
-    const confirm = data.get("confirm");
     if (!window.NoLimitFormValidation.validateForm(registerForm)) return;
-    if (getAccounts().some((account) => account.login.toLowerCase() === login || account.email.toLowerCase() === email)) {
+    const dedicatedDemoRegistration = matchesDedicatedDemoBusinessRegistration(registerForm);
+    if (getAccounts().some((account) => account.login.toLowerCase() === login || account.email.toLowerCase() === email) &&
+        !dedicatedDemoRegistration) {
       window.NoLimitFormValidation.showFieldError(registerForm.elements.email, "Tento e-mail už používa existujúci účet.");
       message.textContent = "";
       message.classList.remove("is-success");
+      return;
+    }
+    if (dedicatedDemoRegistration) {
+      message.textContent = "Demo firemný účet je pripravený. Prihláste sa pomocou uvedených údajov.";
+      message.classList.add("is-success");
       return;
     }
     const saved = sessionStorage.getItem("nl-accounts");
@@ -1844,7 +2007,7 @@ if (registerForm) {
 if (document.body.dataset.page === "client") {
   const storedClient = sessionStorage.getItem("nl-current-account");
   const client = storedClient ? JSON.parse(storedClient) : null;
-  const businessDemo = client?.login === "demo.logistika";
+  const businessDemo = ["demo.logistika", dedicatedDemoBusiness.login].includes(client?.login);
   if (!businessDemo && ["objednavky", "prepravy", "vratky"].includes(document.body.dataset.tab)) {
     const dataCard = document.querySelector("main .data-card");
     const demoData = document.querySelector(
@@ -1855,7 +2018,7 @@ if (document.body.dataset.page === "client") {
       if (document.body.dataset.tab === "objednavky") dataCard.querySelector(".table-wrap").hidden = true;
       demoData.hidden = true;
       const notice = document.createElement("p");
-      notice.textContent = "K tomuto testovaciemu účtu nie sú priradené žiadne záznamy.";
+      notice.textContent = "K účtu nie sú priradené žiadne záznamy.";
       dataCard.append(notice);
     }
   }
@@ -2021,7 +2184,7 @@ if (stockInventory) {
     const notice = document.createElement("p");
     notice.textContent = accountReadError
       ? "Skladovú službu sa nepodarilo overiť. Skúste sa prihlásiť znova."
-      : "K tomuto testovaciemu účtu nie je priradená skladová služba.";
+      : "K účtu nie je priradená skladová služba.";
     document.querySelector("main .data-card").append(notice);
   }
 }
@@ -2105,6 +2268,28 @@ if (stockCards.length) {
 
 const shipmentForm = document.querySelector("#shipment-form");
 if (shipmentForm) {
+  const shipmentType = document.querySelector("#shipment-type");
+  const shipmentTypeOtherField = document.querySelector("#shipment-type-other-field");
+  const shipmentTypeOther = document.querySelector("#shipment-type-other");
+  const shipmentPackagingAssessment = document.querySelector("#shipment-packaging-assessment");
+  const updateShipmentPackaging = () => {
+    const type = shipmentType.value;
+    const isOther = type === "Iné";
+    shipmentTypeOtherField.hidden = !isOther;
+    shipmentTypeOther.required = isOther;
+    if (!isOther) {
+      shipmentTypeOther.value = "";
+      window.NoLimitFormValidation.clearFieldError(shipmentTypeOther);
+    }
+    const needsAssessment = type === "Bez obalu" || isOther;
+    shipmentPackagingAssessment.hidden = !needsAssessment;
+    shipmentPackagingAssessment.textContent = needsAssessment
+      ? "Bez obalu alebo neštandardné balenie vyžaduje individuálne posúdenie prepravy."
+      : "";
+  };
+  shipmentType.addEventListener("change", updateShipmentPackaging);
+  updateShipmentPackaging();
+
   const companyInput = document.querySelector("#company-name");
   const companyField = companyInput?.closest("label");
   const companyLabel = document.querySelector("#company-name-label-text");
@@ -2164,6 +2349,7 @@ if (shipmentForm) {
   shipmentForm.addEventListener("submit", async (event) => {
     event.preventDefault();
     if (isSubmitting) return;
+    if (!await window.NoLimitLocationSearch.validateRestrictedAddresses(shipmentForm)) return;
     const data = new FormData(shipmentForm);
     const message = document.querySelector("#shipment-message");
     const pieces = Number(data.get("pieces"));
@@ -2215,8 +2401,8 @@ if (shipmentForm) {
       const [length, width, height] = dimensions ? dimensions.slice(1).map(Number) : [];
       const calculatedVolume = pieces * length * width * height / 1_000_000;
       const validPackaging = [
-        "Paleta", "Krabica", "Prepravka / box", "Debna",
-        "Big bag", "Sud / kanister", "Bez obalu / voľný náklad", "Kontajner", "Iné"
+        "Paleta", "Krabica / kartón", "Prepravka / box", "Debna",
+        "Vrece / Big bag", "Sud / kanister", "Bez obalu", "Iné"
       ];
       const validTransport = [
         "Zberná preprava (LTL) – preferencia, dostupnosť na potvrdenie",
@@ -2252,7 +2438,8 @@ if (shipmentForm) {
         Number.isFinite(transferred.volume) &&
         Math.abs(transferred.volume - calculatedVolume) <= Math.max(1, calculatedVolume) * 1e-10 &&
         validPackaging.includes(transferred.packaging) &&
-        (transferred.packaging !== "Iné" || (transferred.packagingOther.length > 0 && transferred.packagingOther.length <= 200)) &&
+        (transferred.packaging !== "Iné" || (transferred.packagingOther.length > 0 && transferred.packagingOther.length <= 200 &&
+          String(data.get("packaging_other") || "").trim() === transferred.packagingOther)) &&
         validTransport.includes(transferred.transport) &&
         validHazard.includes(transferred.hazard) &&
         validDistance;

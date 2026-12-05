@@ -74,7 +74,7 @@
                     <input id="calculator-pieces" name="pieces" type="number" min="1" step="1" inputmode="numeric" placeholder="2" aria-describedby="calculator-pieces-error" required>
                     <span class="calculator-field-error" id="calculator-pieces-error"></span>
                   </label>
-                  <label for="calculator-weight">Celková hmotnosť vrátane obalu (kg)
+                  <label for="calculator-weight">Celková hmotnosť vrátane obalu a palety (kg)
                     <input id="calculator-weight" name="weight" type="number" min="0.01" step="any" inputmode="decimal" placeholder="250" aria-describedby="calculator-weight-error" required>
                     <span class="calculator-field-error" id="calculator-weight-error"></span>
                   </label>
@@ -90,25 +90,26 @@
                     <input id="calculator-height" name="height" type="number" min="0.01" step="any" inputmode="decimal" placeholder="100" aria-describedby="calculator-height-error" required>
                     <span class="calculator-field-error" id="calculator-height-error"></span>
                   </label>
+                  <p class="calculator-transport-note">Rozmery uvádzajte ako vonkajšie rozmery kusu vrátane obalu a prípadnej palety.</p>
                   <label for="calculator-packaging">Balenie
                     <select id="calculator-packaging" name="packaging" aria-describedby="calculator-packaging-error" required>
                       <option value="">Vyberte balenie</option>
                       <option>Paleta</option>
-                      <option>Krabica</option>
+                      <option>Krabica / kartón</option>
                       <option>Prepravka / box</option>
                       <option>Debna</option>
-                      <option>Big bag</option>
+                      <option>Vrece / Big bag</option>
                       <option>Sud / kanister</option>
-                      <option>Bez obalu / voľný náklad</option>
-                      <option>Kontajner</option>
+                      <option>Bez obalu</option>
                       <option>Iné</option>
                     </select>
                     <span class="calculator-field-error" id="calculator-packaging-error"></span>
                   </label>
-                  <label for="calculator-packaging-other" id="calculator-packaging-other-field" hidden>Špecifikujte balenie
-                    <input id="calculator-packaging-other" name="packagingOther" type="text" aria-describedby="calculator-packaging-other-error">
+                  <label for="calculator-packaging-other" id="calculator-packaging-other-field" hidden>Spresnite typ balenia
+                    <input id="calculator-packaging-other" name="packagingOther" type="text" maxlength="200" placeholder="napr. Drevená debna" aria-describedby="calculator-packaging-other-error">
                     <span class="calculator-field-error" id="calculator-packaging-other-error"></span>
                   </label>
+                  <p class="calculator-transport-note" id="calculator-packaging-assessment" role="status" aria-live="polite" hidden></p>
                   <label for="calculator-transport">Preferovaný typ prepravy
                     <select id="calculator-transport" name="transport" aria-describedby="calculator-transport-error" required>
                       <option value="">Vyberte typ prepravy</option>

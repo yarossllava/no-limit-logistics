@@ -12,6 +12,7 @@ if (fleetGallery) {
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
   let currentIndex = 0;
   let playing = !reducedMotion.matches;
+  let galleryImagesReady = false;
   let visible = !("IntersectionObserver" in window);
   let hovered = false;
   let allowWhileHovered = false;
@@ -34,7 +35,7 @@ if (fleetGallery) {
   }
 
   function scheduleRotation() {
-    if (!playing || !visible || (hovered && !allowWhileHovered) || document.hidden) {
+    if (!galleryImagesReady || !playing || !visible || (hovered && !allowWhileHovered) || document.hidden) {
       window.clearTimeout(timer);
       timer = 0;
       return;
@@ -44,7 +45,7 @@ if (fleetGallery) {
       timer = 0;
       showSlide(currentIndex + 1);
       scheduleRotation();
-    }, 4000);
+    }, 3000);
   }
 
   function finishWrap(reachedTarget) {
@@ -78,6 +79,7 @@ if (fleetGallery) {
   }
 
   function showSlide(index) {
+    if (!galleryImagesReady) return;
     stopTransition();
     const target = (index + slides.length) % slides.length;
     let end = target * viewport.clientWidth;
@@ -106,7 +108,7 @@ if (fleetGallery) {
     const start = viewport.scrollLeft;
     const startTime = performance.now();
     function animate(now) {
-      const progress = Math.max(0, Math.min((now - startTime) / 500, 1));
+      const progress = Math.max(0, Math.min((now - startTime) / 400, 1));
       const eased = 1 - (1 - progress) ** 3;
       viewport.scrollLeft = start + (end - start) * eased;
       if (progress < 1) animationFrame = window.requestAnimationFrame(animate);
@@ -196,6 +198,13 @@ if (fleetGallery) {
     }, { threshold: 0.25 }).observe(fleetGallery);
   }
   updateControls();
-  controls.hidden = false;
-  scheduleRotation();
+  Promise.all(slides.map((slide) => {
+    const image = slide.querySelector("img");
+    return image?.decode().catch(() => undefined);
+  })).then(() => {
+    galleryImagesReady = true;
+    controls.hidden = false;
+    updateControls();
+    scheduleRotation();
+  });
 }
