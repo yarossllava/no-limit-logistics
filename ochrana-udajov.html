@@ -46,9 +46,18 @@
           </section>
 
           <section aria-labelledby="privacy-external-title">
-            <h2 id="privacy-external-title">Externé služby kalkulačky</h2>
+            <h2 id="privacy-external-title">Externé služby</h2>
             <p>Kalkulačka používa <strong>Photon</strong> na vyhľadanie miest a adries, <strong>OSRM</strong> na orientačný výpočet cestnej vzdialenosti a dlaždice <strong>OpenStreetMap</strong> na zobrazenie mapy lokalít. Photon dostáva zadaný text vyhľadávania, OSRM súradnice vybraných miest a mapový server požiadavky na zobrazené dlaždice. Externé služby môžu spracovať aj technické údaje požiadaviek, napríklad IP adresu.</p>
+            <p>Písmo <strong>Montserrat</strong> sa načítava zo služby Google Fonts pri otvorení stránky. Pri odoslaní objednávkového dopytu sa vyplnené údaje odošlú službe <strong>Formspree</strong>. Tieto služby sa používajú na zobrazenie písma, vyhľadanie a výpočet trasy alebo doručenie dopytu; nie sú to analytické ani reklamné nástroje. Každá služba môže spracúvať technické údaje požiadavky podľa vlastných pravidiel ochrany súkromia.</p>
             <p>Kalkulačka týmto službám neposiela kontaktný e-mail. Presnosť vzdialenosti závisí od dostupnosti externých služieb. Dostupnosť a atribúcia OSRM/OpenStreetMap sú uvedené priamo na stránke kalkulačky.</p>
+          </section>
+
+          <section aria-labelledby="privacy-storage-title">
+            <h2 id="privacy-storage-title">Cookies a úložiská prehliadača</h2>
+            <p>Kód webu nepoužíva cookies ani analytické či reklamné trackery. Preto sa nezobrazuje cookie lišta: stránka v súčasnej verzii nemá nepovinné cookies, ktoré by sa mali pred súhlasom zablokovať. Externé služby uvedené vyššie dostávajú požiadavky pri načítaní písma, použití mapy či kalkulačky alebo odoslaní formulára; ich spracúvanie technických údajov sa riadi zásadami príslušných poskytovateľov.</p>
+            <p><code>sessionStorage</code> sa používa na dočasné testovacie účty, informácie o prihlásení, osobný profil, adresy, preferencie a upozornenia, stav demo odberu, prenos z kalkulačky a konverzáciu s asistentom. Údaje sú viazané na kartu a po jej zatvorení sa spravidla odstránia. Nová registrácia heslo neukladá: akceptuje len verejné demo heslo. V účtoch vytvorených staršou verziou stránky môže testovacie heslo zostať až do vymazania údajov relácie.</p>
+            <p><code>localStorage</code> uchováva po výslovnom uložení zmeny doručenia a firemného profilu. Profil môže obsahovať obchodné meno, identifikačné a kontaktné údaje a sídlo. Tieto údaje zostávajú v danom prehliadači aj po zatvorení stránky. Odstránite ich vymazaním údajov webu v nastaveniach prehliadača; profil možno tiež prepísať na stránke účtu. Používajte výhradne vymyslené údaje a nikdy nie skutočné heslá.</p>
+            <p>Web nečíta ani nenastavuje cookies vlastným kódom. Údaje v <code>localStorage</code> a <code>sessionStorage</code> nie sú cookies; používajú sa iba na opísané funkcie a neslúžia na sledovanie návštevníkov.</p>
           </section>
 
           <section aria-labelledby="privacy-session-title">
@@ -58,7 +67,7 @@
 
           <section aria-labelledby="privacy-local-title">
             <h2 id="privacy-local-title">LocalStorage a firemný profil</h2>
-            <p>Po uložení firemných údajov v sekcii Účet sa názov firmy a kontaktný e-mail uloží do <code>localStorage</code> konkrétneho prehliadača. Údaje zostanú uložené aj po zatvorení stránky a používajú sa na predvyplnenie formulára prepravy. Heslá sa do <code>localStorage</code> neukladajú a profil sa nesynchronizuje medzi zariadeniami.</p>
+            <p>Firemný profil sa ukladá v <code>localStorage</code> konkrétneho prehliadača; názov firmy a e-mail sa používajú na predvyplnenie formulára prepravy. Profil sa nesynchronizuje medzi zariadeniami. Osobný profil sa uchováva iba v relácii karty.</p>
             <p>Firemný profil a jeho údaje je možné odstrániť vymazaním údajov webu v nastaveniach prehliadača alebo zmenou uložených údajov na stránke Účet.</p>
           </section>
         </article>

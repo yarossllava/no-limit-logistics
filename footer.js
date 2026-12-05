@@ -522,16 +522,16 @@ const assistantAnswers = {
   },
   "zone-for-whom": {
     paragraphs: [
-      "1. Zástupcovia firiem a e-shopov otvoria „Môj No Limit“ a stlačia „Prihlásiť sa“. 2. Po prihlásení môžu použiť sekcie „Objednávky“, „Sklad“, „Vratky“ a „Účet“.",
-      "Zóna je určená klientom využívajúcim prepravné, skladovacie alebo distribučné služby. Príjemca zásielky účet nepotrebuje — stav overí v „Sledovanie zásielky“. Zobrazené firemné údaje sú testovacie."
+      "Osobný účet zobrazuje priradené demo zásielky, históriu, adresy a upozornenia. Firemný účet ponúka objednávky, prepravy a podľa služieb aj sklad a vratky.",
+      "Pri registrácii vyberte osobný alebo firemný účet. Sledovanie zásielky aj objednanie prepravy zostávajú dostupné bez registrácie. Všetky účty sú iba nezabezpečenou ukážkou."
     ],
     actions: [{ label: "Otvoriť Môj No Limit", href: "moje-no-limit.html" }],
     followUps: ["sign-in", "orders", "stock"]
   },
   "sign-in": {
     paragraphs: [
-      "1. Otvorte „Môj No Limit“. 2. Vyplňte polia „Login“ a „Heslo“. 3. Stlačte „Prihlásiť sa“. Demo prístup: login demo.logistika, heslo Demo123!. Nový účet vytvoríte cez „Registrovať sa“ a potom sa sem vráťte — registrácia neprihlási automaticky.",
-      "Testovací účet platí iba v aktuálnej karte a po obnovení stránky sa vymaže. Ak prihlásenie zlyhá, skontrolujte presný login a heslo; po prechode na inú stránku webu zostaňte v tej istej karte."
+      "1. Otvorte „Môj No Limit“. 2. Zadajte demo login alebo registračný e-mail a heslo Demo123!. 3. Stlačte „Prihlásiť sa“. Osobná ukážka má login demo.osoba, firemná demo.logistika.",
+      "Pri registrácii zvoľte typ účtu a použite iba vymyslené údaje s e-mailom .test a ukážkové heslo Demo123!. Nový účet platí v aktuálnej karte a nedostane cudzie zásielky ani zásoby."
     ],
     actions: [{ label: "Otvoriť prihlásenie", href: "moje-no-limit.html" }],
     followUps: ["zone-for-whom", "orders", "stock"]

@@ -718,13 +718,19 @@ if (demoPickup) {
 }
 
 function addPersonalNotification(number, message) {
-  const account = JSON.parse(sessionStorage.getItem("nl-current-account") || "null");
-  if (account?.type !== "personal" || account.login !== "demo.osoba" ||
-      !["TEST-001", "TEST-002", "TEST-004", "TEST-ODBER-001"].includes(number)) return;
-  const key = `nl-personal-notifications:${account.login}`;
-  const notifications = JSON.parse(sessionStorage.getItem(key) || "[]");
-  notifications.push({ text: `${number}: ${message}`, read: false });
-  sessionStorage.setItem(key, JSON.stringify(notifications));
+  try {
+    const account = JSON.parse(sessionStorage.getItem("nl-current-account") || "null");
+    if (account?.type !== "personal" || account.login !== "demo.osoba" ||
+        !["TEST-001", "TEST-002", "TEST-004", "TEST-ODBER-001"].includes(number)) return true;
+    const key = `nl-personal-notifications:${account.login}`;
+    const notifications = JSON.parse(sessionStorage.getItem(key) || "[]");
+    notifications.push({ text: `${number}: ${message}`, read: false });
+    sessionStorage.setItem(key, JSON.stringify(notifications));
+    return true;
+  } catch (error) {
+    console.error("Upozornenie sa nepodarilo uložiť.", error);
+    return false;
+  }
 }
 
 const trackingForm = document.querySelector("#tracking-form");
@@ -893,13 +899,17 @@ if (trackingForm) {
     const state = account?.type === "personal" ? JSON.parse(sessionStorage.getItem(`nl-personal:${account.login}`) || "null") : null;
     const preferredAddress = state?.addresses?.find((item) => item.default)?.address;
     const method = saved.method || state?.preferences?.method || result.deliveryMethod;
-    const address = saved.address || (method === "branch" ? result.branch.pickupAddress : preferredAddress || result.deliveryAddress) || "";
+    const address = saved.address || (method === "branch" ? state?.preferences?.pickup || result.branch.pickupAddress : preferredAddress || result.deliveryAddress) || "";
     document.querySelector("#delivery-method").value = method;
     document.querySelector("#delivery-address").value = address;
     document.querySelector("#delivery-date").value =
       saved.date || result.estimatedDelivery?.slice(0, 16) || "";
     addressBeforeBranch = saved.method === "branch" ? result.deliveryAddress || "" : address;
     previousDeliveryMethod = method;
+    const preferenceNote = document.querySelector("#delivery-preference-note");
+    const preferredTime = state?.preferences?.time;
+    preferenceNote.hidden = !preferredTime;
+    preferenceNote.textContent = preferredTime ? `Preferovaný čas: ${preferredTime}. Nie je garantovaným termínom.` : "";
     document.querySelector("#delivery-address-label").firstChild.textContent =
       method === "branch" ? "Miesto odberu" : "Adresa doručenia";
   }
@@ -967,8 +977,9 @@ if (trackingForm) {
     result.currentLocation = `${result.status} – ${result.pickup.warehouseName}`;
     result.pickup.pickedUpAt = new Date().toISOString();
     sessionStorage.setItem("nl-demo-pickup-at", result.pickup.pickedUpAt);
-    addPersonalNotification(activeTrackingNumber, "Zásielka bola v ukážke označená ako prevzatá.");
+    const notified = addPersonalNotification(activeTrackingNumber, "Zásielka bola v ukážke označená ako prevzatá.");
     renderTracking(activeTrackingNumber, result, false);
+    if (!notified) document.querySelector("#pickup-message").textContent += " Upozornenie sa nepodarilo uložiť.";
   });
 
   document.addEventListener("click", (event) => {
@@ -998,7 +1009,9 @@ if (trackingForm) {
     const address = document.querySelector("#delivery-address");
     if (method === "branch" && previousDeliveryMethod !== "branch") {
       addressBeforeBranch = address.value;
-      address.value = result.branch.pickupAddress;
+      const account = JSON.parse(sessionStorage.getItem("nl-current-account") || "null");
+      const state = account?.type === "personal" ? JSON.parse(sessionStorage.getItem(`nl-personal:${account.login}`) || "null") : null;
+      address.value = state?.preferences?.pickup || result.branch.pickupAddress;
     } else if (method === "address" && previousDeliveryMethod === "branch") {
       address.value = addressBeforeBranch || result.deliveryAddress || "";
     }
@@ -1024,13 +1037,14 @@ if (trackingForm) {
       return;
     }
     savedDeliveries[activeTrackingNumber] = updatedDelivery;
-    addPersonalNotification(activeTrackingNumber, "Zmena doručenia bola uložená v tomto prehliadači.");
+    const notified = addPersonalNotification(activeTrackingNumber, "Zmena doručenia bola uložená v tomto prehliadači.");
     deliveryStorageError = "";
     renderTracking(activeTrackingNumber, trackingData[activeTrackingNumber]);
     deliveryForm.hidden = false;
     clearDeliveryMessage();
     deliveryMessage.classList.add("is-success");
-    deliveryMessage.textContent = "Zmeny sa uložili v tomto prehliadači; dopravcovi sa neodoslali.";
+    deliveryMessage.textContent = "Zmeny sa uložili v tomto prehliadači; dopravcovi sa neodoslali." +
+      (notified ? "" : " Upozornenie sa nepodarilo uložiť.");
   });
 }
 
@@ -1105,7 +1119,7 @@ if (registerForm) {
     const login = email;
     const password = data.get("password");
     const confirm = data.get("confirm");
-    if (getAccounts().some((account) => account.login === login)) {
+    if (getAccounts().some((account) => account.login.toLowerCase() === login || account.email.toLowerCase() === email)) {
       message.textContent = "Tento testovací login sa už používa.";
       message.classList.remove("is-success");
       return;
@@ -1189,6 +1203,9 @@ if (document.body.dataset.page === "client") {
     if (currentAccount) {
       profileStorageKey = `nl-company-profile:${currentAccount.login}`;
       const profile = { company: currentAccount.company, email: currentAccount.email };
+      for (const name of ["ico", "dic", "icDph", "address", "contact", "phone"]) {
+        profile[name] = currentAccount[name] || "";
+      }
       try {
         const savedProfile = localStorage.getItem(profileStorageKey);
         if (savedProfile) {
@@ -1199,6 +1216,9 @@ if (document.body.dataset.page === "client") {
           }
           profile.company = parsedProfile.company;
           profile.email = parsedProfile.email;
+          for (const name of ["ico", "dic", "icDph", "address", "contact", "phone"]) {
+            if (typeof parsedProfile[name] === "string") profile[name] = parsedProfile[name];
+          }
         }
       } catch {
         profileMessage.textContent = "Uložené firemné údaje sa nepodarilo načítať. Skontrolujte ich a uložte znova.";
@@ -1206,6 +1226,7 @@ if (document.body.dataset.page === "client") {
 
       companyInput.value = profile.company;
       emailInput.value = profile.email;
+      for (const name of ["ico", "dic", "icDph", "address", "contact", "phone"]) profileForm.elements[name].value = profile[name];
       document.querySelector("#account-company").textContent = profile.company;
       document.querySelector("#account-email").textContent = profile.email;
     } else {
@@ -1225,6 +1246,9 @@ if (document.body.dataset.page === "client") {
         company: companyInput.value.trim(),
         email: emailInput.value.trim()
       };
+      for (const name of ["ico", "dic", "icDph", "address", "contact", "phone"]) {
+        profile[name] = profileForm.elements[name].value.trim();
+      }
       try {
         localStorage.setItem(profileStorageKey, JSON.stringify(profile));
       } catch {
@@ -1282,6 +1306,11 @@ if (stockInventory) {
     stockInventory.hidden = false;
   } else {
     stockInventory.remove();
+    const notice = document.createElement("p");
+    notice.textContent = accountReadError
+      ? "Skladovú službu sa nepodarilo overiť. Skúste sa prihlásiť znova."
+      : "K tomuto testovaciemu účtu nie je priradená skladová služba.";
+    document.querySelector("main .data-card").append(notice);
   }
 }
 
@@ -1318,6 +1347,9 @@ if (stockCards.length) {
     }
 
     const belowMinimum = quantity < minimum;
+    const location = document.createElement("p");
+    location.textContent = "Umiestnenie: Sklad Žilina – Strečno (ukážka)";
+    card.insertBefore(location, alert);
     card.dataset.lowStock = String(belowMinimum);
     card.classList.toggle("is-low-stock", belowMinimum);
     alert.hidden = !belowMinimum;
@@ -1369,6 +1401,11 @@ if (shipmentForm) {
       const current = sessionStorage.getItem("nl-current-account");
       if (current) {
         const account = JSON.parse(current);
+        if (account.type === "personal") {
+          const personalState = JSON.parse(sessionStorage.getItem(`nl-personal:${account.login}`) || "null");
+          emailInput.value = personalState?.profile?.email || account.email;
+          emailInput.dataset.profilePrefill = emailInput.value;
+        } else {
         if (typeof account.login !== "string" ||
             typeof account.company !== "string" ||
             typeof account.email !== "string") {
@@ -1392,10 +1429,11 @@ if (shipmentForm) {
         }
         companyInput.dataset.profilePrefill = profile.company;
         emailInput.dataset.profilePrefill = profile.email;
+        }
       }
     } catch {
       profilePrefillMessage.hidden = false;
-      profilePrefillMessage.textContent = "Uložené firemné údaje sa nepodarilo predvyplniť. Skontrolujte ich pred odoslaním.";
+      profilePrefillMessage.textContent = "Uložené kontaktné údaje sa nepodarilo predvyplniť. Skontrolujte ich pred odoslaním.";
     }
   }
 
