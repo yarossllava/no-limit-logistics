@@ -3,11 +3,13 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" type="image/svg+xml" href="img/favicon.svg">
   <meta name="description" content="Informácie o spracúvaní údajov pri používaní webových formulárov No Limit Logistics.">
   <title>Ochrana osobných údajov | No Limit Logistics</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;600&display=swap" rel="stylesheet">
+  <script>window.addEventListener("load", () => { const font = document.createElement("link"); font.rel = "stylesheet"; font.href = "https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;600&display=swap"; document.head.append(font); });</script>
+  <noscript><link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;600&display=swap" rel="stylesheet"></noscript>
   <link rel="stylesheet" href="styles.css">
   <script src="script.js" defer></script>
 </head>
@@ -55,19 +57,19 @@
           <section aria-labelledby="privacy-storage-title">
             <h2 id="privacy-storage-title">Cookies a úložiská prehliadača</h2>
             <p>Kód webu nepoužíva cookies ani analytické či reklamné trackery. Preto sa nezobrazuje cookie lišta: stránka v súčasnej verzii nemá nepovinné cookies, ktoré by sa mali pred súhlasom zablokovať. Externé služby uvedené vyššie dostávajú požiadavky pri načítaní písma, použití mapy či kalkulačky alebo odoslaní formulára; ich spracúvanie technických údajov sa riadi zásadami príslušných poskytovateľov.</p>
-            <p><code>sessionStorage</code> sa používa na dočasné prihlásenie, osobný profil, adresy, preferencie, upozornenia, simulovaný osobný odber, prenos z kalkulačky a konverzáciu s asistentom. Údaje sú viazané na kartu a po jej zatvorení sa spravidla odstránia. Nová registrácia heslo neukladá; prihlasovacie údaje na demonštráciu sú zobrazené na prihlasovacej stránke.</p>
-            <p><code>localStorage</code> uchováva po výslovnom uložení zmeny doručenia a firemného profilu. Profil môže obsahovať obchodné meno, identifikačné a kontaktné údaje a sídlo. Tieto údaje zostávajú v danom prehliadači aj po zatvorení stránky. Odstránite ich vymazaním údajov webu v nastaveniach prehliadača; profil možno tiež prepísať na stránke účtu. Pri práci s prototypom nezadávajte svoje skutočné heslo ani citlivé osobné údaje.</p>
+            <p><code>sessionStorage</code> sa používa na dočasné prihlásenie, registráciu v prototype, upozornenia, simulovaný osobný odber, prenos z kalkulačky a konverzáciu s asistentom. Tieto údaje sú viazané na kartu a po jej zatvorení sa spravidla odstránia. Nová registrácia heslo neukladá; prihlasovacie údaje na demonštráciu sú zobrazené na prihlasovacej stránke.</p>
+            <p><code>localStorage</code> uchováva po uložení osobný profil, adresy a preferencie doručenia, zmeny doručenia, firemný profil a úspešne odoslané dopyty priradené k prihlásenému účtu. Záznam dopytu obsahuje číslo, čas vytvorenia, adresy, termíny a parametre zásielky; jeho stav „Čaká na potvrdenie“ neznamená potvrdenie prepravy dopravcom. Tieto údaje zostávajú v danom prehliadači aj po odhlásení a zatvorení stránky, nesynchronizujú sa medzi zariadeniami a odstránite ich vymazaním údajov webu. Pri práci s prototypom nezadávajte svoje skutočné heslo ani citlivé osobné údaje.</p>
             <p>Web nečíta ani nenastavuje cookies vlastným kódom. Údaje v <code>localStorage</code> a <code>sessionStorage</code> nie sú cookies; používajú sa iba na opísané funkcie a neslúžia na sledovanie návštevníkov.</p>
           </section>
 
           <section aria-labelledby="privacy-session-title">
             <h2 id="privacy-session-title">Dočasný prenos údajov</h2>
-            <p>Rozpracované údaje kalkulačky ani objednávkového formulára sa neukladajú do úložiska prehliadača a po obnovení alebo opustení stránky sa vymažú. Iba pri výslovnom pokračovaní z kalkulačky do objednávky sa parametre zásielky dočasne prenesú cez <code>sessionStorage</code>; cieľová stránka ich po načítaní odstráni. Tento prenos nezahŕňa heslo ani údaje uloženého firemného profilu.</p>
+            <p>Rozpracované údaje kalkulačky ani objednávkového formulára sa neukladajú do úložiska prehliadača a po obnovení alebo opustení stránky sa vymažú. Iba pri výslovnom pokračovaní z kalkulačky do objednávky sa parametre zásielky dočasne prenesú cez <code>sessionStorage</code>; cieľová stránka ich po načítaní odstráni. Po úspešnej odpovedi Formspree sa pri prihlásenom účte uloží súhrnný záznam dopytu do jeho lokálneho prehľadu. Samotné odoslanie ani stav „Čaká na potvrdenie“ nepredstavujú potvrdenie prepravy dopravcom.</p>
           </section>
 
           <section aria-labelledby="privacy-local-title">
             <h2 id="privacy-local-title">LocalStorage a firemný profil</h2>
-            <p>Firemný profil sa ukladá v <code>localStorage</code> konkrétneho prehliadača; názov firmy a e-mail sa používajú na predvyplnenie formulára prepravy. Profil sa nesynchronizuje medzi zariadeniami. Osobný profil sa uchováva iba v relácii karty.</p>
+            <p>Firemný aj osobný profil, adresy, preferencie a uložené dopyty sa uchovávajú v <code>localStorage</code> konkrétneho prehliadača a sú priradené k prihlasovaciemu menu účtu. Názov firmy a e-mail sa používajú na predvyplnenie formulára prepravy. Údaje sa nesynchronizujú medzi zariadeniami.</p>
             <p>Firemný profil a jeho údaje je možné odstrániť vymazaním údajov webu v nastaveniach prehliadača alebo zmenou uložených údajov na stránke Účet.</p>
           </section>
         </article>

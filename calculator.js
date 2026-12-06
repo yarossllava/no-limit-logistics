@@ -2,6 +2,26 @@ const calculatorForm = document.querySelector("#calculator-form");
 const calculatorOrderForm = document.querySelector("#shipment-form");
 const shipmentTransferKey = "nl-calculator-order-handoff";
 const fromCalculator = new URLSearchParams(window.location.search).get("fromCalculator") === "1";
+const calculatorEmbed = new URLSearchParams(window.location.search).get("embed") === "1";
+if (calculatorEmbed) {
+  document.body.dataset.calculatorEmbed = "true";
+  const calculatorMain = document.querySelector("main");
+  const notifyCalculatorHeight = () => {
+    const mainBottom = calculatorMain?.getBoundingClientRect().bottom;
+    const height = Number.isFinite(mainBottom)
+      ? Math.ceil(mainBottom + window.scrollY)
+      : Math.max(document.documentElement.scrollHeight, document.body.scrollHeight, document.body.offsetHeight);
+    window.parent.postMessage({ type: "no-limit-calculator-height", height }, window.location.origin);
+  };
+  if ("ResizeObserver" in window) {
+    const calculatorResizeObserver = new ResizeObserver(notifyCalculatorHeight);
+    calculatorResizeObserver.observe(document.documentElement);
+    calculatorResizeObserver.observe(document.body);
+    if (calculatorMain) calculatorResizeObserver.observe(calculatorMain);
+  }
+  window.addEventListener("load", notifyCalculatorHeight);
+  window.addEventListener("resize", notifyCalculatorHeight);
+}
 let storageCleanupFailed = false;
 try {
   sessionStorage.removeItem("nl-shipment-calculator");
@@ -41,6 +61,15 @@ function normalizedShipment(value) {
       Math.abs(value.volumeM3 - calculatedVolume) > Math.max(1, calculatedVolume) * 1e-10) {
     return null;
   }
+  const selectedCities = Object.fromEntries(["calculator-origin", "calculator-destination"].map((fieldId) => {
+    const city = value.selectedCities?.[fieldId];
+    if (!city || typeof city.name !== "string" || !city.name.trim() ||
+        !Number.isFinite(city.latitude) || city.latitude < -90 || city.latitude > 90 ||
+        !Number.isFinite(city.longitude) || city.longitude < -180 || city.longitude > 180) {
+      return [fieldId, null];
+    }
+    return [fieldId, { name: city.name.trim(), latitude: city.latitude, longitude: city.longitude, isPlace: city.isPlace === true }];
+  }));
   return {
     origin: origin.trim(),
     destination: destination.trim(),
@@ -54,7 +83,8 @@ function normalizedShipment(value) {
     packagingOther: typeof packagingOther === "string" ? packagingOther.trim() : "",
     transport,
     hazard,
-    roadDistanceKm
+    roadDistanceKm,
+    selectedCities
   };
 }
 
@@ -126,6 +156,7 @@ if (calculatorForm) {
     { input: originInput, selected: null },
     { input: destinationInput, selected: null }
   ];
+  const distinctAddresses = window.NoLimitAddressPair.bind(calculatorForm, originInput, destinationInput);
   let routeController;
   let routeRequest = 0;
   let roadDistanceKm = null;
@@ -251,7 +282,13 @@ if (calculatorForm) {
         routeStatus.textContent = "Vybranej adrese chýbajú overené súradnice; cestnú vzdialenosť nemožno vypočítať.";
         return;
       }
-      field.selected = { name: label, latitude, longitude };
+      field.selected = {
+        name: label,
+        latitude,
+        longitude,
+        isPlace: Boolean(event.detail.isCity || event.detail.isDivision || event.detail.isLocality ||
+          event.detail.isPostcode || (event.detail.source === "geocoder" && !event.detail.hasStreetAddress))
+      };
       updateSummary();
       updateRoadDistance();
     });
@@ -457,15 +494,26 @@ if (calculatorForm) {
 
   calculatorForm.addEventListener("submit", async (event) => {
     event.preventDefault();
+    if (!distinctAddresses.validate()) return;
     if (!await window.NoLimitLocationSearch.validateRestrictedAddresses(calculatorForm)) return;
     if (!validateCalculator()) return;
     updateSummary();
     showStep(2);
+    window.NoLimitFormFeedback.showSuccess(
+      message,
+      calculatorForm.querySelector('button[type="submit"]'),
+      "Výpočet bol dokončený. Cena je orientačná.",
+      "Vypočítané"
+    );
   });
 
   editButton.addEventListener("click", () => showStep(1));
 
   continueButton.addEventListener("click", async () => {
+    if (!distinctAddresses.validate()) {
+      showStep(1);
+      return;
+    }
     if (!await window.NoLimitLocationSearch.validateRestrictedAddresses(calculatorForm)) {
       showStep(1);
       return;
@@ -478,7 +526,7 @@ if (calculatorForm) {
     shipment.selectedCities = Object.fromEntries(cityFields.map((field) => [
       field.input.id,
       field.selected
-        ? { name: field.selected.name, latitude: field.selected.latitude, longitude: field.selected.longitude }
+        ? { name: field.selected.name, latitude: field.selected.latitude, longitude: field.selected.longitude, isPlace: field.selected.isPlace }
         : null
     ]));
 
@@ -551,7 +599,7 @@ if (calculatorOrderForm) {
 
   if (isCalculatorFlow) {
     if (!shipment) {
-      formMessage.textContent = "Prenesené parametre sa nepodarilo overiť. Vyplňte objednávku ručne alebo sa vráťte do kalkulačky.";
+      formMessage.textContent = "";
       formMessage.classList.remove("is-success");
     } else {
       const dimensions = `${shipment.lengthCm} × ${shipment.widthCm} × ${shipment.heightCm} cm`;
@@ -629,6 +677,30 @@ if (calculatorOrderForm) {
       completionFields.packagingOther.value = shipment.packagingOther;
       completionFields.type.dispatchEvent(new Event("change", { bubbles: true }));
       completionFields.transport.value = shipment.transport;
+      window.NoLimitSavedAddresses?.selectFor("loading-place", shipment.origin);
+      window.NoLimitSavedAddresses?.selectFor("delivery-place", shipment.destination);
+      const selectedOrigin = shipment.selectedCities?.["calculator-origin"];
+      const selectedDestination = shipment.selectedCities?.["calculator-destination"];
+      for (const [field, selected] of [[completionFields.loadingPlace, selectedOrigin], [completionFields.deliveryPlace, selectedDestination]]) {
+        if (selected?.isPlace || !window.NoLimitLocationSearch.hasValidPostcode(field, field.value)) {
+          field.dataset.addressIncomplete = "true";
+          const autocomplete = field.closest(".location-autocomplete");
+          const hint = autocomplete?.querySelector(".location-autocomplete-hint");
+          if (hint) hint.textContent = "Doplňte presnú adresu vrátane platného slovenského PSČ.";
+        }
+      }
+      if (selectedOrigin) {
+        document.querySelector("#loading-place-latitude").value = String(selectedOrigin.latitude);
+        document.querySelector("#loading-place-longitude").value = String(selectedOrigin.longitude);
+        document.querySelector("#calculator-order-origin-latitude").value = String(selectedOrigin.latitude);
+        document.querySelector("#calculator-order-origin-longitude").value = String(selectedOrigin.longitude);
+      }
+      if (selectedDestination) {
+        document.querySelector("#delivery-place-latitude").value = String(selectedDestination.latitude);
+        document.querySelector("#delivery-place-longitude").value = String(selectedDestination.longitude);
+        document.querySelector("#calculator-order-destination-latitude").value = String(selectedDestination.latitude);
+        document.querySelector("#calculator-order-destination-longitude").value = String(selectedDestination.longitude);
+      }
       const typeField = calculatorOrderForm.querySelector(".shipment-type-field");
       if (typeField) typeField.hidden = true;
       const piecesField = document.querySelector(".shipment-prefilled-field");
@@ -636,7 +708,16 @@ if (calculatorOrderForm) {
       calculatorOrderForm.dataset.calculatorPrefilled = "true";
       summary.hidden = false;
       document.querySelector("#order-step-indicator").hidden = false;
+      const orderDisclosure = calculatorOrderForm.closest(".transport-disclosure");
+      if (orderDisclosure) {
+        orderDisclosure.open = true;
+        orderDisclosure.closest(".transport-disclosure-grid")?.classList.add("has-open-disclosure");
+      }
       document.querySelector("#calculator-order-summary-title").focus({ preventScroll: true });
+      calculatorOrderForm.scrollIntoView({
+        block: "start",
+        behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"
+      });
     }
   }
 

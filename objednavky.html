@@ -1,6 +1,6 @@
 <!doctype html><html lang="sk"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Objednávky | Môj No Limit</title>
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;600&display=swap" rel="stylesheet"><link rel="stylesheet" href="styles.css"><script src="auth.js" data-protected="true"></script><script src="script.js" defer></script>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" type="image/svg+xml" href="img/favicon.svg"><title>Objednávky | Môj No Limit</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><script>window.addEventListener("load", () => { const font = document.createElement("link"); font.rel = "stylesheet"; font.href = "https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;600&display=swap"; document.head.append(font); });</script><noscript><link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;600&display=swap" rel="stylesheet"></noscript><link rel="stylesheet" href="styles.css"><script src="auth.js" data-protected="true"></script><script src="script.js" defer></script>
 </head><body data-page="client" data-tab="objednavky">
 <a class="skip-link" href="#main">Preskočiť na obsah</a>
 <header class="site-header"><div class="header-inner">
@@ -12,7 +12,7 @@
 <main id="main"><section class="content-section"><div class="page-width">
 <article class="data-card reveal">
 <div class="panel-heading"><div><h1>Objednávky</h1></div><a class="button button-primary" href="sluzby.html">Objednať prepravu <span aria-hidden="true">→</span></a></div>
-<div class="filter-tools"><label for="order-search">Vyhľadať podľa čísla<input id="order-search" type="search" placeholder="Napr. TEST-OBJ-001"></label><label for="order-filter">Filter podľa stavu<select id="order-filter"><option value="all">Všetky</option><option value="Prijatá">Prijatá</option><option value="V preprave">V preprave</option><option value="Doručená">Doručená</option></select></label></div>
+<div class="filter-tools"><label for="order-search">Vyhľadať podľa čísla<input id="order-search" type="search" placeholder="Napr. TEST-OBJ-001"></label><label for="order-filter">Filter podľa stavu<select id="order-filter"><option value="all">Všetky</option><option value="Čaká na potvrdenie">Čaká na potvrdenie</option><option value="Prijatá">Prijatá</option><option value="V preprave">V preprave</option><option value="Doručená">Doručená</option></select></label></div>
 <div class="table-wrap"><table><thead><tr><th>Číslo objednávky</th><th>Dátum objednávky</th><th>Stav</th><th>Poznámka</th><th>Detail</th></tr></thead><tbody id="orders-body">
 <tr data-status="Prijatá">
 <td>TEST-OBJ-001</td><td>20. 11. 2026</td><td><span class="badge">Prijatá</span></td><td>Bez problému</td>

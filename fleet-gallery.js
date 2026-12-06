@@ -14,12 +14,13 @@ if (fleetGallery) {
   let playing = !reducedMotion.matches;
   let galleryImagesReady = false;
   let visible = !("IntersectionObserver" in window);
-  let hovered = false;
-  let allowWhileHovered = false;
   let timer = 0;
   let animationFrame = 0;
   let wrapTransition = null;
-  let togglePointerState = null;
+
+  function isRotating() {
+    return galleryImagesReady && playing && visible && !document.hidden;
+  }
 
   function updateControls() {
     slides.forEach((slide, index) => slide.setAttribute("aria-hidden", String(index !== currentIndex)));
@@ -27,25 +28,22 @@ if (fleetGallery) {
       if (index === currentIndex) dot.setAttribute("aria-current", "true");
       else dot.removeAttribute("aria-current");
     });
-    const label = playing ? "Pozastaviť automatické posúvanie" : "Spustiť automatické posúvanie";
+    const rotating = isRotating();
+    const label = rotating ? "Pozastaviť automatické posúvanie" : "Spustiť automatické posúvanie";
     toggle.setAttribute("aria-label", label);
     toggle.title = label;
-    toggle.dataset.playing = String(playing);
-    track.setAttribute("aria-live", playing ? "off" : "polite");
+    toggle.dataset.playing = String(rotating);
+    track.setAttribute("aria-live", rotating ? "off" : "polite");
   }
 
   function scheduleRotation() {
-    if (!galleryImagesReady || !playing || !visible || (hovered && !allowWhileHovered) || document.hidden) {
-      window.clearTimeout(timer);
+    if (!isRotating()) {
+      window.clearInterval(timer);
       timer = 0;
-      return;
+    } else if (!timer) {
+      timer = window.setInterval(() => showSlide(currentIndex + 1), 3000);
     }
-    if (timer) return;
-    timer = window.setTimeout(() => {
-      timer = 0;
-      showSlide(currentIndex + 1);
-      scheduleRotation();
-    }, 3000);
+    updateControls();
   }
 
   function finishWrap(reachedTarget) {
@@ -66,7 +64,14 @@ if (fleetGallery) {
     if (!animationFrame && !wrapTransition) return;
     window.cancelAnimationFrame(animationFrame);
     animationFrame = 0;
-    finishWrap(false);
+    if (wrapTransition) finishWrap(false);
+    else {
+      if (viewport.clientWidth) {
+        currentIndex = Math.max(0, Math.min(slides.length - 1, Math.round(viewport.scrollLeft / viewport.clientWidth)));
+      }
+      viewport.scrollLeft = currentIndex * viewport.clientWidth;
+      updateControls();
+    }
     viewport.style.scrollSnapType = "";
   }
 
@@ -114,7 +119,11 @@ if (fleetGallery) {
       if (progress < 1) animationFrame = window.requestAnimationFrame(animate);
       else {
         animationFrame = 0;
-        finishWrap(true);
+        if (wrapTransition) finishWrap(true);
+        else {
+          currentIndex = target;
+          updateControls();
+        }
         viewport.style.scrollSnapType = "";
       }
     }
@@ -133,38 +142,16 @@ if (fleetGallery) {
     pauseRotation();
     showSlide(Number(dot.dataset.galleryIndex));
   }));
-  toggle.addEventListener("pointerdown", () => {
-    togglePointerState = playing;
-  });
-  toggle.addEventListener("pointercancel", () => {
-    togglePointerState = null;
-  });
-  toggle.addEventListener("click", (event) => {
-    playing = !(event.detail > 0 && togglePointerState !== null ? togglePointerState : playing);
-    togglePointerState = null;
-    allowWhileHovered = playing && hovered;
+  toggle.addEventListener("click", () => {
+    playing = !isRotating();
     if (!playing) stopTransition();
-    updateControls();
     scheduleRotation();
   });
 
-  fleetGallery.addEventListener("pointerenter", (event) => {
-    if (event.pointerType !== "mouse") return;
-    hovered = true;
-    stopTransition();
-    scheduleRotation();
-  });
-  fleetGallery.addEventListener("pointerleave", (event) => {
-    if (event.pointerType !== "mouse") return;
-    hovered = false;
-    allowWhileHovered = false;
-    scheduleRotation();
-  });
-  fleetGallery.addEventListener("pointerdown", (event) => {
-    if (!toggle.contains(event.target)) pauseRotation();
-  });
-  fleetGallery.addEventListener("focusin", pauseRotation);
-  viewport.addEventListener("wheel", pauseRotation, { passive: true });
+  viewport.addEventListener("pointerdown", pauseRotation);
+  viewport.addEventListener("wheel", (event) => {
+    if (Math.abs(event.deltaX) > Math.abs(event.deltaY)) pauseRotation();
+  }, { passive: true });
   viewport.addEventListener("keydown", (event) => {
     if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
     event.preventDefault();
@@ -172,7 +159,7 @@ if (fleetGallery) {
     showSlide(currentIndex + (event.key === "ArrowRight" ? 1 : -1));
   });
   viewport.addEventListener("scroll", () => {
-    if (wrapTransition) return;
+    if (animationFrame || wrapTransition || playing) return;
     if (!viewport.clientWidth) return;
     const index = Math.max(0, Math.min(slides.length - 1, Math.round(viewport.scrollLeft / viewport.clientWidth)));
     if (index === currentIndex) return;
@@ -192,7 +179,7 @@ if (fleetGallery) {
   });
   if ("IntersectionObserver" in window) {
     new IntersectionObserver((entries) => {
-      visible = entries[0].isIntersecting;
+      visible = entries[0].isIntersecting && entries[0].intersectionRatio >= 0.25;
       if (!visible) stopTransition();
       scheduleRotation();
     }, { threshold: 0.25 }).observe(fleetGallery);

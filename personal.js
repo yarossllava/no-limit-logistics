@@ -3,19 +3,38 @@ const personalKey = `nl-personal:${personalAccount.login}`;
 const notificationKey = `nl-personal-notifications:${personalAccount.login}`;
 let personalState;
 try {
-  personalState = JSON.parse(sessionStorage.getItem(personalKey) || "null") || {
+  const persistentState = localStorage.getItem(personalKey);
+  const legacySessionState = sessionStorage.getItem(personalKey);
+  const defaultState = {
     profile: { firstName: personalAccount.firstName, lastName: personalAccount.lastName, email: personalAccount.email, phone: personalAccount.phone },
     addresses: [],
-    preferences: { method: "address", time: "", pickup: "" }
+    preferences: { method: "address", time: "", address: "", pickup: "" }
   };
+  const storedState = window.NoLimitPersonalState.read(personalAccount.login) ||
+    JSON.parse(persistentState || legacySessionState || "null");
+  personalState = {
+    ...defaultState,
+    ...(storedState || {}),
+    profile: { ...defaultState.profile, ...(storedState?.profile || {}) },
+    addresses: window.NoLimitPersonalState.normalizeAddresses(storedState?.addresses),
+    preferences: { ...defaultState.preferences, ...(storedState?.preferences || {}) }
+  };
+  if (!persistentState && legacySessionState && !localStorage.getItem(personalKey)) {
+    localStorage.setItem(personalKey, JSON.stringify(personalState));
+    sessionStorage.removeItem(personalKey);
+  } else if (JSON.stringify(personalState) !== JSON.stringify(storedState)) {
+    localStorage.setItem(personalKey, JSON.stringify(personalState));
+  }
 } catch (error) {
-  document.querySelector("#personal-profile-message").textContent = "Údaje účtu sa nepodarilo načítať. Skontrolujte údaje webu v prehliadači.";
+  document.querySelector("#personal-profile-message").textContent = "Údaje účtu sa nepodarilo načítať alebo uložiť. Skontrolujte úložisko prehliadača.";
   throw error;
 }
 
 function savePersonalState(message) {
   try {
-    sessionStorage.setItem(personalKey, JSON.stringify(personalState));
+    personalState.addresses = window.NoLimitPersonalState.normalizeAddresses(personalState.addresses);
+    localStorage.setItem(personalKey, JSON.stringify(personalState));
+    sessionStorage.removeItem(personalKey);
     return true;
   } catch (error) {
     message.textContent = "Údaje sa nepodarilo uložiť v tomto prehliadači.";
@@ -27,6 +46,15 @@ function personalElement(tag, text) {
   const element = document.createElement(tag);
   element.textContent = text;
   return element;
+}
+
+function requestScheduleLabel(date, time) {
+  if (!date) return "Bude upresnený po potvrdení prepravy.";
+  const parsedDate = new Date(`${date}T12:00:00`);
+  const dateLabel = Number.isNaN(parsedDate.getTime())
+    ? date
+    : new Intl.DateTimeFormat("sk-SK", { dateStyle: "long" }).format(parsedDate);
+  return time ? `${dateLabel} o ${time}` : `${dateLabel}; čas bude upresnený.`;
 }
 
 const assignedNumbers = personalAccount.login === "demo.osoba"
@@ -69,6 +97,40 @@ function renderShipments() {
     article.append(link);
     target.append(article);
   });
+  window.NoLimitClientRequests.read(personalAccount.login).forEach((request) => {
+    const article = document.createElement("article");
+    article.className = "personal-item personal-request-item";
+    article.append(personalElement("h3", `Dopyt ${request.number}`));
+    const status = personalElement("span", request.status);
+    status.className = "badge badge-status";
+    const statusLine = document.createElement("p");
+    statusLine.append("Stav: ", status);
+    article.append(statusLine);
+    article.append(personalElement("p", "Dopyt čaká na potvrdenie; nejde o potvrdenú prepravu."));
+    article.append(personalElement("p", `Vytvorené: ${new Intl.DateTimeFormat("sk-SK", {
+      dateStyle: "medium",
+      timeStyle: "short"
+    }).format(new Date(request.createdAt))}`));
+    article.append(personalElement("p", `Nakládka: ${request.loadingPlace} · ${requestScheduleLabel(request.loadingDate, request.loadingTime)}`));
+    article.append(personalElement("p", `Vykládka: ${request.deliveryPlace} · ${requestScheduleLabel(request.deliveryDate, request.deliveryTime)}`));
+    const shipment = request.shipment || {};
+    const packaging = [shipment.packaging, shipment.packagingOther].filter(Boolean).join(" – ");
+    const transportLabel = {
+      ltl: "Zberná preprava (LTL)",
+      ftl: "Celovozová preprava (FTL)",
+      unsure: "Neviem, poraďte mi"
+    }[shipment.transport] || shipment.transport;
+    const shipmentDetails = [
+      `Typ: ${shipment.type || "neuvedený"}`,
+      packaging ? `Balenie: ${packaging}` : "",
+      `${shipment.pieces || "—"} ks`,
+      `${shipment.weightKg || "—"} kg`,
+      `${shipment.lengthCm || "—"} × ${shipment.widthCm || "—"} × ${shipment.heightCm || "—"} cm`,
+      transportLabel ? `Preferencia: ${transportLabel}` : ""
+    ].filter(Boolean).join(" · ");
+    article.append(personalElement("p", `Zásielka: ${shipmentDetails}`));
+    current.append(article);
+  });
   if (!current.children.length) current.append(personalElement("p", "Nemáte žiadne priradené aktívne zásielky."));
   if (!history.children.length) history.append(personalElement("p", "História zásielok je zatiaľ prázdna."));
 }
@@ -97,10 +159,29 @@ document.querySelector("#notifications-read").addEventListener("click", () => {
 
 const addressForm = document.querySelector("#personal-address-form");
 const addressMessage = document.querySelector("#address-message");
+const addressSaveButton = addressForm.querySelector('button[type="submit"]');
+const addAddressButton = document.querySelector("#address-add-another");
+const addressKindField = addressForm.elements.addressKind;
+const customAddressNameField = document.querySelector("#address-custom-name-field");
+const customAddressName = addressForm.elements.customLabel;
+let pendingAddressLocation = null;
 let editingAddress = -1;
+function syncCustomAddressName() {
+  const isCustom = addressKindField.value === "other";
+  customAddressNameField.hidden = !isCustom;
+  customAddressName.disabled = !isCustom;
+  customAddressName.required = isCustom;
+}
+function newAddressId() {
+  return window.crypto?.randomUUID
+    ? window.crypto.randomUUID()
+    : `address-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+}
 function resetAddressForm() {
   editingAddress = -1;
+  pendingAddressLocation = null;
   addressForm.reset();
+  syncCustomAddressName();
   document.querySelector("#address-cancel").hidden = true;
 }
 function renderAddresses() {
@@ -116,60 +197,187 @@ function renderAddresses() {
     edit.className = "text-button";
     edit.addEventListener("click", () => {
       editingAddress = index;
-      addressForm.elements.label.value = item.label;
+      const kind = item.label === "Domov" ? "home" : item.label === "Práca" ? "work" : "other";
+      addressKindField.value = kind;
+      customAddressName.value = kind === "other" ? item.label : "";
+      syncCustomAddressName();
       addressForm.elements.address.value = item.address;
       addressForm.elements.default.checked = item.default;
+      pendingAddressLocation = item.location || null;
+      addressForm.elements.address.dispatchEvent(new Event("locationreset"));
       document.querySelector("#address-cancel").hidden = false;
-      addressForm.elements.label.focus({ preventScroll: true });
+      (kind === "other" ? customAddressName : addressKindField).focus({ preventScroll: true });
     });
     const remove = personalElement("button", "Odstrániť");
     remove.type = "button";
     remove.className = "text-button";
     remove.addEventListener("click", () => {
+      const removedDefault = personalState.addresses[index].default;
       personalState.addresses.splice(index, 1);
-      if (savePersonalState(addressMessage)) { resetAddressForm(); renderAddresses(); }
+      if (removedDefault && personalState.addresses.length) personalState.addresses[0].default = true;
+      if (editingAddress === index) resetAddressForm();
+      else if (editingAddress > index) editingAddress -= 1;
+      if (savePersonalState(addressMessage)) {
+        renderAddresses();
+        window.NoLimitFormFeedback.showSuccess(addressMessage, null, "Adresa bola odstránená.");
+      }
     });
-    const setDefault = personalElement("button", "Nastaviť ako predvolenú");
-    setDefault.type = "button";
-    setDefault.className = "text-button";
-    setDefault.disabled = item.default;
-    setDefault.addEventListener("click", () => {
-      personalState.addresses.forEach((address, i) => { address.default = i === index; });
-      if (savePersonalState(addressMessage)) renderAddresses();
-    });
-    row.append(edit, remove, setDefault);
+    const actions = document.createElement("div");
+    actions.className = "form-actions personal-address-actions";
+    actions.append(edit, remove);
+    if (!item.default) {
+      const setDefault = personalElement("button", "Nastaviť ako predvolenú");
+      setDefault.type = "button";
+      setDefault.className = "text-button";
+      setDefault.addEventListener("click", () => {
+        personalState.addresses.forEach((address, addressIndex) => { address.default = addressIndex === index; });
+        if (savePersonalState(addressMessage)) {
+          renderAddresses();
+          window.NoLimitFormFeedback.showSuccess(addressMessage, null, "Predvolená adresa bola nastavená.");
+        }
+      });
+      actions.append(setDefault);
+    }
+    row.append(actions);
     list.append(row);
   });
 }
-addressForm.addEventListener("submit", (event) => {
-  event.preventDefault();
-  const item = { label: addressForm.elements.label.value.trim(), address: addressForm.elements.address.value.trim(), default: addressForm.elements.default.checked };
-  if (!item.label || !item.address) { addressMessage.textContent = "Vyplňte označenie aj adresu."; return; }
-  if (item.default) personalState.addresses.forEach((address) => { address.default = false; });
-  if (editingAddress < 0) personalState.addresses.push(item);
-  else personalState.addresses[editingAddress] = item;
-  if (savePersonalState(addressMessage)) { resetAddressForm(); renderAddresses(); addressMessage.textContent = "Adresa bola uložená."; }
+addressKindField.addEventListener("change", syncCustomAddressName);
+syncCustomAddressName();
+addressForm.elements.address.addEventListener("input", () => {
+  pendingAddressLocation = null;
+  window.NoLimitFormFeedback.clear(addressMessage, addressSaveButton);
 });
+addressForm.elements.address.addEventListener("locationselected", (event) => {
+  const { latitude, longitude, countrycode } = event.detail || {};
+  pendingAddressLocation = Number.isFinite(latitude) && Number.isFinite(longitude) && countrycode === "SK"
+    ? { latitude, longitude, countrycode: "SK" }
+    : null;
+});
+addressForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  window.NoLimitFormFeedback.clear(addressMessage, addressSaveButton);
+  if (!await window.NoLimitLocationSearch.validateRestrictedAddresses(addressForm)) return;
+  if (!pendingAddressLocation && addressForm.elements.address.dataset.countryCode === "SK" &&
+      Number.isFinite(Number(addressForm.elements.address.dataset.latitude)) &&
+      Number.isFinite(Number(addressForm.elements.address.dataset.longitude))) {
+    pendingAddressLocation = {
+      latitude: Number(addressForm.elements.address.dataset.latitude),
+      longitude: Number(addressForm.elements.address.dataset.longitude),
+      countrycode: "SK"
+    };
+  }
+  const customLabel = customAddressName.value.trim();
+  const label = addressKindField.value === "home" ? "Domov" :
+    addressKindField.value === "work" ? "Práca" : customLabel;
+  const item = {
+    id: personalState.addresses[editingAddress]?.id || newAddressId(),
+    label,
+    address: addressForm.elements.address.value.trim(),
+    default: addressForm.elements.default.checked,
+    location: pendingAddressLocation
+  };
+  if (!item.label || !item.address) { addressMessage.textContent = "Vyplňte označenie aj adresu."; return; }
+  const normalizeAddress = (value) => String(value || "").normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[\s,./-]+/g, " ").trim();
+  const addressKey = normalizeAddress(item.address);
+  let targetIndex = editingAddress;
+  if (targetIndex < 0) {
+    targetIndex = personalState.addresses.findIndex((address) => normalizeAddress(address.address) === addressKey);
+  }
+  if (targetIndex >= 0) {
+    item.id = personalState.addresses[targetIndex].id || item.id;
+    personalState.addresses[targetIndex] = item;
+  } else {
+    personalState.addresses.push(item);
+  }
+  if (item.default) personalState.addresses.forEach((address) => { address.default = false; });
+  if (item.default) {
+    const savedIndex = personalState.addresses.findIndex((address) => address.id === item.id);
+    if (savedIndex >= 0) personalState.addresses[savedIndex].default = true;
+  }
+  personalState.addresses = window.NoLimitPersonalState.normalizeAddresses(personalState.addresses);
+  editingAddress = personalState.addresses.findIndex((address) => normalizeAddress(address.address) === addressKey);
+  if (savePersonalState(addressMessage)) {
+    document.querySelector("#address-cancel").hidden = false;
+    const savedAddress = personalState.addresses[editingAddress];
+    addressForm.elements.default.checked = Boolean(savedAddress?.default);
+    renderAddresses();
+    window.NoLimitFormFeedback.showSuccess(addressMessage, addressSaveButton, "Adresa bola úspešne uložená.");
+  }
+});
+addressForm.addEventListener("input", () => window.NoLimitFormFeedback.clear(addressMessage, addressSaveButton));
 document.querySelector("#address-cancel").addEventListener("click", resetAddressForm);
+addAddressButton.addEventListener("click", () => {
+  resetAddressForm();
+  window.NoLimitFormFeedback.clear(addressMessage, addressSaveButton);
+  addressKindField.value = "home";
+  syncCustomAddressName();
+  addressKindField.focus({ preventScroll: true });
+});
 
 const preferencesForm = document.querySelector("#personal-preferences-form");
-for (const name of ["method", "time", "pickup"]) preferencesForm.elements[name].value = personalState.preferences[name];
-preferencesForm.addEventListener("submit", (event) => {
+const preferenceAddressField = document.querySelector("#preferred-address-field");
+const preferencePickupField = document.querySelector("#preferred-pickup-field");
+const preferenceAddress = preferencesForm.elements.address;
+const preferencePickup = preferencesForm.elements.pickup;
+preferencePickup.replaceChildren(new Option("Vyberte odberné miesto", ""));
+window.NoLimitPickupLocations.forEach((location) => preferencePickup.add(new Option(
+  window.NoLimitPickupLocationLabel(location), location.id
+)));
+preferencesForm.elements.method.value = personalState.preferences.method || "address";
+preferencesForm.elements.time.value = personalState.preferences.time || "";
+preferenceAddress.value = personalState.preferences.address || personalState.addresses.find((address) => address.default)?.address || "";
+preferencePickup.value = window.NoLimitPickupLocationFor(personalState.preferences.pickup)?.id || "";
+function syncPreferenceMethodFields() {
+  const isPickup = preferencesForm.elements.method.value === "branch";
+  preferenceAddressField.hidden = isPickup;
+  preferenceAddress.disabled = isPickup;
+  preferenceAddress.required = !isPickup;
+  preferencePickupField.hidden = !isPickup;
+  preferencePickup.disabled = !isPickup;
+  preferencePickup.required = isPickup;
+  if (isPickup) preferenceAddress.dispatchEvent(new Event("locationreset"));
+}
+preferencesForm.elements.method.addEventListener("change", syncPreferenceMethodFields);
+syncPreferenceMethodFields();
+preferencesForm.addEventListener("submit", async (event) => {
   event.preventDefault();
-  personalState.preferences = Object.fromEntries(new FormData(preferencesForm));
+  const saveButton = preferencesForm.querySelector('button[type="submit"]');
   const message = document.querySelector("#preferences-message");
-  if (savePersonalState(message)) message.textContent = "Preferencie boli uložené. Termín nie je garantovaný.";
+  window.NoLimitFormFeedback.clear(message, saveButton);
+  if (!await window.NoLimitLocationSearch.validateRestrictedAddresses(preferencesForm)) return;
+  personalState.preferences = {
+    method: preferencesForm.elements.method.value,
+    time: preferencesForm.elements.time.value.trim(),
+    address: preferencesForm.elements.method.value === "address" ? preferenceAddress.value.trim() : personalState.preferences.address || "",
+    pickup: preferencesForm.elements.method.value === "branch" ? preferencePickup.value : ""
+  };
+  if (savePersonalState(message)) {
+    window.NoLimitFormFeedback.showSuccess(message, saveButton, "Preferencie boli uložené. Termín nie je garantovaný.");
+  }
 });
+preferencesForm.addEventListener("input", () => window.NoLimitFormFeedback.clear(
+  document.querySelector("#preferences-message"), preferencesForm.querySelector('button[type="submit"]')
+));
+preferencesForm.addEventListener("change", () => window.NoLimitFormFeedback.clear(
+  document.querySelector("#preferences-message"), preferencesForm.querySelector('button[type="submit"]')
+));
 const profileForm = document.querySelector("#personal-profile-form");
 for (const name of ["firstName", "lastName", "email", "phone"]) profileForm.elements[name].value = personalState.profile[name] || "";
 profileForm.addEventListener("submit", (event) => {
   event.preventDefault();
   const message = document.querySelector("#personal-profile-message");
+  const saveButton = profileForm.querySelector('button[type="submit"]');
+  window.NoLimitFormFeedback.clear(message, saveButton);
   const profile = Object.fromEntries(new FormData(profileForm));
   if (!window.NoLimitFormValidation.validateForm(profileForm)) return;
   personalState.profile = profile;
-  if (savePersonalState(message)) message.textContent = "Údaje boli uložené v tejto karte.";
+  if (savePersonalState(message)) window.NoLimitFormFeedback.showSuccess(message, saveButton, "Zmeny boli uložené.");
 });
+profileForm.addEventListener("input", () => window.NoLimitFormFeedback.clear(
+  document.querySelector("#personal-profile-message"), profileForm.querySelector('button[type="submit"]')
+));
 
 renderShipments();
 renderNotifications();

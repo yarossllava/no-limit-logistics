@@ -1,10 +1,11 @@
 <!doctype html>
 <html lang="sk">
 <head>
-  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="icon" type="image/svg+xml" href="img/favicon.svg">
   <title>Osobný účet | Môj No Limit</title>
   <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;600&display=swap" rel="stylesheet">
+  <script>window.addEventListener("load", () => { const font = document.createElement("link"); font.rel = "stylesheet"; font.href = "https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;600&display=swap"; document.head.append(font); });</script>
+  <noscript><link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;600&display=swap" rel="stylesheet"></noscript>
   <link rel="stylesheet" href="styles.css"><script src="auth.js" data-protected="true" data-personal="true"></script><script src="script.js" defer></script>
 </head>
 <body data-page="client">
@@ -17,7 +18,7 @@
   <div class="client-subnav" aria-label="Podsekcie osobného účtu"><div class="client-subnav-inner"><a href="#moje-zasielky">Moje zásielky</a><a href="#historia">História</a><a href="#moje-adresy">Moje adresy</a><a href="#moj-ucet">Môj účet</a><a href="moje-no-limit.html" id="logout-link">Odhlásiť sa</a></div></div>
   <main id="main"><section class="content-section"><div class="page-width personal-layout">
     <article class="data-card" id="moje-zasielky">
-      <div class="panel-heading"><div><p class="eyebrow">Môj No Limit</p><h1>Moje zásielky</h1></div><button class="button button-secondary" type="button" id="notifications-toggle" aria-expanded="false" aria-controls="notifications">🔔 Upozornenia <span id="notifications-count">0</span></button></div>
+      <div class="panel-heading"><div><p class="eyebrow">Môj No Limit</p><h1>Moje zásielky</h1></div><button class="button button-secondary notifications-toggle" type="button" id="notifications-toggle" aria-expanded="false" aria-controls="notifications"><svg class="notification-bell-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg><span>Upozornenia</span><span id="notifications-count">0</span></button></div>
       <div id="notifications" hidden><h2>Upozornenia</h2><div id="notifications-list"></div><button type="button" class="text-button" id="notifications-read">Označiť všetky ako prečítané</button></div>
       <p>Prehľad zásielok priradených k vášmu účtu.</p><div id="personal-shipments"></div>
     </article>
@@ -26,16 +27,17 @@
       <h2>Moje adresy</h2><p>Preferovaný čas nie je garantovaným termínom doručenia.</p>
       <div id="address-list"></div>
       <form id="personal-address-form">
-        <div class="form-grid"><label for="address-name">Označenie adresy<input id="address-name" name="label" placeholder="napr. Domov" required maxlength="100"></label><label for="address-value">Adresa<input id="address-value" name="address" data-location-autocomplete="address" data-postal-code autocomplete="street-address" placeholder="Ulica, číslo, PSČ, mesto" required maxlength="200"></label></div>
+        <div class="form-grid"><label for="address-kind">Označenie adresy<select id="address-kind" name="addressKind" required><option value="home">Domov</option><option value="work">Práca</option><option value="other">Iná adresa</option></select></label><label for="address-custom-name" id="address-custom-name-field" hidden>Vlastné pomenovanie<input id="address-custom-name" name="customLabel" maxlength="100" placeholder="napr. Chata"></label><label for="address-value">Adresa<input id="address-value" name="address" data-location-autocomplete="address" data-postal-code autocomplete="street-address" placeholder="Ulica, číslo, PSČ, mesto" required maxlength="200"></label></div>
         <label><input id="address-default" name="default" type="checkbox"> Predvolená adresa</label>
-        <div class="form-actions"><button class="button button-primary" type="submit">Uložiť adresu</button><button class="button button-secondary" type="button" id="address-cancel" hidden>Zrušiť úpravu</button></div>
+        <div class="form-actions"><button class="button button-primary" type="submit">Uložiť adresu</button><button class="button button-secondary" type="button" id="address-add-another">Pridať ďalšiu adresu</button><button class="button button-secondary" type="button" id="address-cancel" hidden>Zrušiť úpravu</button></div>
         <p id="address-message" class="form-message" role="status"></p>
       </form>
       <form id="personal-preferences-form">
         <div class="form-grid">
           <label>Preferovaný spôsob doručenia<select name="method"><option value="address">Na adresu</option><option value="branch">Osobný odber</option></select></label>
-          <label>Preferovaný čas (nezaručený)<input name="time" type="text" placeholder="napr. popoludní" maxlength="100"></label>
-          <label>Obľúbené odberné miesto<select name="pickup"><option value="">Bez výberu</option><option>Sklad Žilina – Strečno</option><option>Sklad Banská Bystrica</option><option>Logistické centrum Košice</option><option>Sídlo Ivanka pri Dunaji</option></select></label>
+          <label id="preferred-address-field">Preferovaná adresa doručenia<input name="address" type="text" data-location-autocomplete="address" data-country-restriction="SK" data-postal-code autocomplete="street-address" placeholder="Ulica, číslo, PSČ, mesto" maxlength="200" required></label>
+          <label>Preferovaný čas (nezaručený)<input name="time" type="text" inputmode="numeric" autocomplete="off" placeholder="HH:MM" maxlength="5" data-time-input="true"><small class="form-help">24-hodinový formát HH:MM; preferencia nie je garantovaná.</small></label>
+          <label id="preferred-pickup-field" hidden>Odberné miesto<select name="pickup" disabled required><option value="">Vyberte odberné miesto</option></select></label>
         </div><button class="button button-primary" type="submit">Uložiť preferencie</button><p class="form-message" id="preferences-message" role="status"></p>
       </form>
     </article>

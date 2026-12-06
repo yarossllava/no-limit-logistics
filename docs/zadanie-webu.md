@@ -87,9 +87,9 @@ Pre Martina sú najdôležitejšie zoznam objednávok, vyhľadávanie podľa č�
 
 ![Služby a preprava – Objednanie prepravy](prototyp/sluzby-preprava.png)
 
-Tri položky služieb sú Zmluvná logistika, Distribúcia a E-commerce logistika. Stránka uvádza orientačné podmienky prepravy. Formulár pre Petra zachováva šesť povinných údajov o zásielke: Typ zásielky, Miesto nakládky, Dátum a čas nakládky, Miesto vykládky, Dátum a čas vykládky a Počet kusov; vyžaduje aj kontaktný e-mail. Názov firmy je voliteľný a môže sa predvyplniť z uloženého profilu.
+Tri položky služieb sú Zmluvná logistika, Distribúcia a E-commerce logistika. Stránka uvádza orientačné podmienky prepravy. Formulár vyžaduje typ zásielky, miesto nakládky, dátum nakládky, miesto vykládky, počet kusov a kontaktný e-mail. Čas nakládky a dátum aj čas vykládky sú nepovinné. Názov firmy je voliteľný a môže sa predvyplniť z uloženého profilu.
 
-Odoslať overí vyplnenie, kladný celý počet kusov a poradie termínov. Vykládka nemôže byť pred nakládkou. Kalkulačka vypočíta orientačnú cenu podľa ilustračných sadzieb LTL/FTL, vzdialenosti, objemu a hmotnosti; výsledok je bez DPH a príplatkov a nie je cenovou ponukou. Nebezpečný alebo neznámy náklad vyžaduje individuálne nacenenie. Po úspešnej odpovedi Formspree sa potvrdí odoslanie dopytu, nie prijatie prepravy dopravcom.
+Odoslať vyžaduje dátum nakládky a overí kladný celý počet kusov. Čas nakládky aj dátum a čas vykládky sú nepovinné; ak je termín vykládky zadaný, kontroluje sa jeho nadväznosť na nakládku. Termín vykládky sa upresní po potvrdení prepravy. Kalkulačka vypočíta orientačnú cenu podľa ilustračných sadzieb LTL/FTL, vzdialenosti, objemu a hmotnosti; výsledok je bez DPH a príplatkov a nie je cenovou ponukou. Nebezpečný alebo neznámy náklad vyžaduje individuálne nacenenie. Po úspešnej odpovedi Formspree sa potvrdí odoslanie dopytu, nie prijatie prepravy dopravcom.
 
 ### Prihlásenie a registrácia
 
@@ -101,14 +101,14 @@ Klientska zóna rozlišuje osobný a firemný účet. Demo loginy sú `demo.osob
 
 Registrácia ponúka výber účtu a príslušné polia pre osobné alebo firemné údaje. E-mail sa kontroluje podľa bežného formátu bez obmedzenia na konkrétnu doménu. V demonštračnom režime sa používa heslo `Demo123!`, ktoré sa do účtu neukladá. Nové účty sú iba v relácii karty a nemajú priradené cudzie záznamy ani služby. Skutočný účet ani obnova hesla nie sú pripojené.
 
-Osobné demo ukazuje priradené zásielky, históriu, adresy, preferencie a upozornenia; profil a nastavenia sú uložené v relácii karty. Firemný účet zobrazuje firemný profil a dáta podľa služieb. Príjemca môže zásielku sledovať aj bez registrácie.
+Osobné demo ukazuje priradené zásielky, históriu, adresy, preferencie a upozornenia. Osobné adresy a preferencie a úspešne odoslané dopyty sa ukladajú v localStorage konkrétneho prehliadača podľa loginu účtu a zostávajú dostupné po odhlásení; nesynchronizujú sa medzi zariadeniami. Firemný účet zobrazuje firemný profil a príslušné objednávky/dopyty. Príjemca môže zásielku sledovať aj bez registrácie.
 
 ### Spätná väzba a zmeny po testovaní
 
 Papierový návrh som testovala s prvým účastníkom. Klikateľný prototyp som následne testovala s iným človekom. Pri papierovej verzii zaznel návrh doplniť termín priamo k nakládke a vykládke. Druhý účastník pripomienkoval presnosť stavov, údaje vo formulári a význam skladu.
 
 - **Stavy:** zachovala som rozdiel medzi presunom medzi skladmi a doručovaním kuriérom. Doplnila som vysvetlenie a testový údaj o trase alebo konkrétnom sklade.
-- **Formulár:** miesto a dátum s časom sú teraz oddelené. Pridala som typ zásielky a počet kusov; výsledkom je šesť povinných polí.
+- **Formulár:** dátum a čas nakládky aj vykládky sú oddelené. Povinný je dátum nakládky; čas nakládky a dátum aj čas vykládky zostávajú nepovinné.
 - **Sklad:** návrh nahradiť zásoby históriou objednávok som neprijala. Martin potrebuje vidieť dostupné množstvo tovaru. Sklad preto zostáva samostatný a dokončené objednávky sa zobrazujú v Objednávky.
 - **Cena:** automatický výpočet som odložila. Pred jeho prípravou treba určiť tarify a pravidlá výpočtu. Nepridávala som ani nové druhy dopravy a hmotnostné limity.
 

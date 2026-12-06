@@ -481,7 +481,7 @@ const assistantAnswers = {
   "book-transport": {
     paragraphs: [
       "Prepravu si vyžiadate vo formulári „Objednať prepravu“ na stránke „Služby a preprava“; jeho odoslanie je dopyt, nie prijatá ani rezervovaná preprava. Zvoľte balenie: Paleta, Krabica / kartón, Prepravka / box, Debna, Vrece / Big bag, Sud / kanister, Bez obalu alebo Iné.",
-      "Pri „Iné“ povinne vyplňte „Spresnite typ balenia“. Pri „Bez obalu“ alebo neštandardnom balení je potrebné individuálne posúdenie. Zadajte slovenskú nakládku/vykládku, časy, počet kusov, vonkajšie rozmery a hmotnosť vrátane obalu a palety; vykládka nesmie predchádzať nakládke. Názov firmy je pre hosťa voliteľný."
+      "Pri „Iné“ povinne vyplňte „Spresnite typ balenia“. Pri „Bez obalu“ alebo neštandardnom balení je potrebné individuálne posúdenie. Zadajte slovenské miesto nakládky a povinný dátum nakládky; čas nakládky a dátum aj čas vykládky sú nepovinné. Ak termín vykládky zadáte, nesmie predchádzať dátumu nakládky; pri rovnakom dátume ani zadanému času nakládky. Termín vykládky bude upresnený po potvrdení prepravy. Názov firmy je pre hosťa voliteľný."
     ],
     actions: [{ label: "Otvoriť objednávkový formulár", href: "sluzby.html#objednanie-prepravy" }],
     followUps: ["price-estimate", "destinations", "ltl-ftl"]

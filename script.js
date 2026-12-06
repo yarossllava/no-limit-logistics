@@ -27,28 +27,40 @@ if (menuButton && navigation) {
   });
 }
 
-const orderDisclosure = document.querySelector("#objednanie-prepravy");
-const calculatorDisclosure = document.querySelector("#calculator-disclosure");
-
-function syncTransportDisclosures() {
-  const cameFromCalculator = new URLSearchParams(window.location.search).get("fromCalculator") === "1";
-  const shouldOpenOrder = window.location.hash === "#objednanie-prepravy" || cameFromCalculator;
-  if (orderDisclosure && shouldOpenOrder) {
-    orderDisclosure.open = true;
-    if (cameFromCalculator) {
-      requestAnimationFrame(() => orderDisclosure.scrollIntoView({
-        block: "start",
-        behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"
-      }));
-    }
-  }
-  if (window.location.hash === "#calculator-disclosure" && calculatorDisclosure) {
-    calculatorDisclosure.open = true;
-  }
+const transportDisclosureGrid = document.querySelector(".transport-disclosure-grid");
+const transportDisclosures = [
+  document.querySelector("#calculator-disclosure"),
+  document.querySelector("#objednanie-prepravy")
+].filter(Boolean);
+if (transportDisclosureGrid && transportDisclosures.length) {
+  transportDisclosures.forEach((disclosure) => {
+    disclosure.open = false;
+    disclosure.querySelector("summary")?.addEventListener("click", () => {
+      if (!disclosure.open) {
+        transportDisclosures.forEach((other) => {
+          if (other !== disclosure) other.open = false;
+        });
+        transportDisclosureGrid.classList.add("has-open-disclosure");
+      }
+    });
+    disclosure.addEventListener("toggle", () => {
+      transportDisclosureGrid.classList.toggle(
+        "has-open-disclosure",
+        transportDisclosures.some((item) => item.open)
+      );
+    });
+  });
+  transportDisclosureGrid.classList.remove("has-open-disclosure");
 }
 
-syncTransportDisclosures();
-window.addEventListener("hashchange", syncTransportDisclosures);
+const calculatorFrame = document.querySelector(".calculator-frame");
+if (calculatorFrame) {
+  window.addEventListener("message", (event) => {
+    if (event.origin !== window.location.origin || event.source !== calculatorFrame.contentWindow ||
+        event.data?.type !== "no-limit-calculator-height" || !Number.isFinite(event.data.height)) return;
+    calculatorFrame.style.height = `${Math.max(1, Math.ceil(event.data.height))}px`;
+  });
+}
 
 const reviewsCarousel = document.querySelector("#reviews-carousel");
 const reviewsPosition = document.querySelector("#reviews-position");
@@ -187,6 +199,7 @@ function normalizeLocationText(value) {
 
 const formValidationBound = new WeakSet();
 const formValidationErrors = new WeakMap();
+const addressPairValidators = new WeakMap();
 const formRequiredMessage = "Toto pole je povinné.";
 const standardEmailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/u;
 const humanNamePattern = /^\p{L}+(?:[ '\u2019-]\p{L}+)*$/u;
@@ -272,7 +285,7 @@ const addressCountryNames = new Map([
   ["slovensko", "SK"], ["slovakia", "SK"],
   ["albania", "AL"], ["shqiperia", "AL"],
   ["andorra", "AD"],
-  ["cesko", "CZ"], ["czechia", "CZ"], ["czech republic", "CZ"],
+  ["cesko", "CZ"], ["cr", "CZ"], ["cz", "CZ"], ["ceska republika", "CZ"], ["czechia", "CZ"], ["czech republic", "CZ"],
   ["deutschland", "DE"], ["germany", "DE"],
   ["greece", "GR"], ["grecko", "GR"], ["hellas", "GR"],
   ["belarus", "BY"], ["belgicko", "BE"], ["belgium", "BE"],
@@ -307,6 +320,20 @@ const addressCountryNames = new Map([
   ["turkey", "TR"], ["turecko", "TR"], ["iceland", "IS"], ["island", "IS"]
 ]);
 
+const knownForeignAddressMarkers = [
+  "hradec kralove", "praha", "prague", "brno", "ostrava", "ceska republika", "czech republic", "czechia", "cesko",
+  "wien", "vienna", "budapest", "budapesta", "krakow", "warszawa", "warsaw", "berlin", "muenchen", "munich"
+];
+
+function isForeignShippingAddress(value) {
+  const address = String(value || "").trim();
+  if (!address) return false;
+  const explicitCountry = explicitAddressCountryCode(address);
+  if (explicitCountry && explicitCountry !== "SK") return true;
+  const normalized = normalizeLocationText(address);
+  return knownForeignAddressMarkers.some((marker) => normalized.includes(marker));
+}
+
 function explicitAddressCountryCode(value) {
   const countryName = normalizeLocationText(value.split(",").at(-1) || "");
   return addressCountryNames.get(countryName) || "";
@@ -322,6 +349,10 @@ function addressCountryCode(field, value) {
 function addressHasValidPostcode(field, value) {
   const pattern = postalCodePatterns[addressCountryCode(field, value)];
   return Boolean(pattern && pattern.test(value));
+}
+
+function addressRequiresPostcode(field) {
+  return field.hasAttribute("data-postal-code") && field.form?.id !== "calculator-form";
 }
 
 function validSlovakIco(value) {
@@ -350,6 +381,53 @@ function formFieldGroup(field) {
   );
 }
 
+const validTimeEntryPattern = /^(?:[01]\d|2[0-3]):[0-5]\d$/;
+
+function formattedTimeEntry(value) {
+  const digits = String(value || "").replace(/\D/g, "").slice(0, 4);
+  if (digits.length <= 2) return digits.length === 2 ? `${digits}:` : digits;
+  return `${digits.slice(0, 2)}:${digits.slice(2)}`;
+}
+
+function deleteTimeEntryCharacter(input, inputType) {
+  const value = input.value;
+  const selectionStart = input.selectionStart ?? value.length;
+  const selectionEnd = input.selectionEnd ?? selectionStart;
+  let start = selectionStart;
+  let end = selectionEnd;
+  if (start === end) {
+    if (inputType === "deleteContentBackward") {
+      if (start === 0) return false;
+      start -= 1;
+    } else {
+      if (start >= value.length) return false;
+      end += 1;
+    }
+  }
+  input.value = `${value.slice(0, start)}${value.slice(end)}`;
+  input.setSelectionRange(start, start);
+  input.dispatchEvent(new InputEvent("input", {
+    bubbles: true,
+    inputType,
+    data: null
+  }));
+  return true;
+}
+
+function shipmentScheduleError(form) {
+  const loadingDate = form.elements["loading-date"]?.value || "";
+  const loadingTime = form.elements["loading-time"]?.value || "";
+  const deliveryDate = form.elements["delivery-date"]?.value || "";
+  const deliveryTime = form.elements["delivery-time"]?.value || "";
+  if (loadingDate && deliveryDate && deliveryDate < loadingDate) {
+    return "Dátum vykládky nemôže predchádzať dátumu nakládky.";
+  }
+  if (loadingDate && deliveryDate === loadingDate && loadingTime && deliveryTime && deliveryTime < loadingTime) {
+    return "Čas vykládky v rovnaký deň nemôže predchádzať času nakládky.";
+  }
+  return "";
+}
+
 function formFieldMessage(field) {
   if (!field || field.disabled || field.closest("[hidden]")) return "";
   const value = String(field.value ?? "").trim();
@@ -360,6 +438,9 @@ function formFieldMessage(field) {
       : group.some((candidate) => candidate.required) ? formRequiredMessage : "";
   }
   if (!value) return field.required ? formRequiredMessage : "";
+  if (field.dataset.timeInput === "true" && !validTimeEntryPattern.test(value)) {
+    return "Zadajte čas v 24-hodinovom formáte HH:MM (00:00 až 23:59).";
+  }
 
   if (field.name === "ico") {
     if (!/^\d{8}$/.test(value)) return "IČO musí obsahovať 8 číslic.";
@@ -380,8 +461,9 @@ function formFieldMessage(field) {
     if (restrictedCountry && explicitCountry && explicitCountry !== restrictedCountry) {
       return "Preprava je dostupná iba na území Slovenska.";
     }
-    if ((!restrictedCountry || explicitCountry) && !addressHasValidPostcode(field, value)) {
-      return "Zadajte platné PSČ.";
+    if (addressRequiresPostcode(field) &&
+      (field.dataset.addressIncomplete === "true" || !addressHasValidPostcode(field, value))) {
+      return "Doplňte presnú adresu vrátane platného slovenského PSČ.";
     }
   }
   if (["firstName", "lastName", "contact"].includes(field.name) && !humanNamePattern.test(value)) {
@@ -412,14 +494,16 @@ function formFieldMessage(field) {
   if (field.name === "confirm" && field.form?.elements.password?.value !== field.value) {
     return "Zadané heslá sa nezhodujú.";
   }
-  if (field.name === "delivery-time" && field.form?.id === "shipment-form") {
-    const loadingValue = field.form.elements["loading-time"]?.value;
-    if (loadingValue) {
-      const loadingDate = new Date(loadingValue);
-      const deliveryDate = new Date(value);
-      if (Number.isFinite(loadingDate.getTime()) && Number.isFinite(deliveryDate.getTime()) && deliveryDate < loadingDate) {
-        return "Termín vykládky nemôže byť pred termínom nakládky.";
-      }
+  if (field.form?.id === "shipment-form" && field.name === "delivery-date") {
+    const loadingDate = field.form.elements["loading-date"]?.value || "";
+    if (loadingDate && value < loadingDate) return "Dátum vykládky nemôže predchádzať dátumu nakládky.";
+  }
+  if (field.form?.id === "shipment-form" && field.name === "delivery-time") {
+    const loadingDate = field.form.elements["loading-date"]?.value || "";
+    const deliveryDate = field.form.elements["delivery-date"]?.value || "";
+    const loadingTime = field.form.elements["loading-time"]?.value || "";
+    if (loadingDate && deliveryDate === loadingDate && loadingTime && value < loadingTime) {
+      return "Čas vykládky v rovnaký deň nemôže predchádzať času nakládky.";
     }
   }
   if (field.type === "number") {
@@ -515,8 +599,15 @@ function validateRestrictedAddressField(field) {
   const value = field.value.trim();
   window.NoLimitLocationSearch?.validateRestrictedAddress(field).then((result) => {
     if (field.value.trim() !== value) return;
-    if (result.valid) clearFormFieldError(field);
-    else showFormFieldError(field, result.message);
+    if (addressPairValidators.get(field.form)?.validate() === false) return;
+    if (result.valid) {
+      if (result.location) {
+        field.dataset.countryCode = result.location.countrycode;
+        field.dataset.latitude = String(result.location.latitude);
+        field.dataset.longitude = String(result.location.longitude);
+      }
+      clearFormFieldError(field);
+    } else showFormFieldError(field, result.message);
   });
 }
 
@@ -565,9 +656,13 @@ function bindFormValidation(form, { validateOnSubmit = true } = {}) {
       const confirmation = field.form?.elements.confirm;
       if (confirmation?.getAttribute("aria-invalid") === "true") validateFormField(confirmation);
     }
-    if (field.name === "loading-time") {
-      const deliveryTime = field.form?.elements["delivery-time"];
-      if (deliveryTime?.getAttribute("aria-invalid") === "true") validateFormField(deliveryTime);
+    if (["loading-date", "loading-time", "delivery-date"].includes(field.name)) {
+      for (const name of ["delivery-date", "delivery-time"]) {
+        const dependentField = field.form?.elements[name];
+        if (dependentField?.value || dependentField?.getAttribute("aria-invalid") === "true") {
+          validateFormField(dependentField);
+        }
+      }
     }
     if (field.form?.id === "register-form") {
       Array.from(field.form.elements).forEach((candidate) => {
@@ -600,6 +695,162 @@ window.NoLimitFormValidation = Object.freeze({
   showFieldError: showFormFieldError,
   clearFieldError: clearFormFieldError,
   getFieldMessage: formFieldMessage
+});
+
+document.addEventListener("beforeinput", (event) => {
+  const field = event.target;
+  if (!(field instanceof HTMLInputElement) || field.dataset.timeInput !== "true" || !event.inputType?.startsWith("delete")) return;
+  if (!event.cancelable) return;
+  event.preventDefault();
+  deleteTimeEntryCharacter(field, event.inputType);
+}, true);
+
+document.addEventListener("input", (event) => {
+  const field = event.target;
+  if (!(field instanceof HTMLInputElement) || field.dataset.timeInput !== "true") return;
+  if (event.inputType?.startsWith("delete")) return;
+  const value = field.value;
+  const selectionStart = field.selectionStart ?? value.length;
+  const digitsBeforeCaret = value.slice(0, selectionStart).replace(/\D/g, "").length;
+  const formatted = formattedTimeEntry(value);
+  if (formatted === value) return;
+  field.value = formatted;
+  const caret = Math.min(formatted.length, digitsBeforeCaret + (digitsBeforeCaret >= 2 ? 1 : 0));
+  field.setSelectionRange(caret, caret);
+}, true);
+
+const formButtonFeedback = new WeakMap();
+window.NoLimitFormFeedback = Object.freeze({
+  clear(message, button) {
+    if (message) {
+      message.textContent = "";
+      message.classList.remove("is-success");
+    }
+    const state = button && formButtonFeedback.get(button);
+    if (state) {
+      clearTimeout(state.timer);
+      button.textContent = state.original;
+      formButtonFeedback.delete(button);
+    }
+  },
+  showSuccess(message, button, text, buttonText = "Uložené") {
+    if (message) {
+      message.textContent = text;
+      message.classList.add("is-success");
+    }
+    if (!button) return;
+    const previous = formButtonFeedback.get(button);
+    if (previous) clearTimeout(previous.timer);
+    const original = previous?.original || button.textContent;
+    button.textContent = buttonText;
+    const timer = window.setTimeout(() => {
+      button.textContent = original;
+      formButtonFeedback.delete(button);
+    }, 2400);
+    formButtonFeedback.set(button, { original, timer });
+  }
+});
+
+const clientRequestStorageKey = "no-limit-client-requests-v1";
+function readClientRequestStore() {
+  const serialized = localStorage.getItem(clientRequestStorageKey);
+  if (!serialized) return {};
+  const store = JSON.parse(serialized);
+  if (!store || typeof store !== "object" || Array.isArray(store)) {
+    throw new TypeError("Uložené dopyty nemajú platný formát.");
+  }
+  return store;
+}
+
+function normalizedSavedAddressKey(value) {
+  return String(value || "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[\s,./-]+/g, " ")
+    .trim();
+}
+
+function normalizePersonalAddresses(addresses) {
+  const unique = [];
+  for (const candidate of Array.isArray(addresses) ? addresses : []) {
+    if (!candidate || typeof candidate !== "object" || typeof candidate.address !== "string" ||
+        !candidate.address.trim()) continue;
+    const key = normalizedSavedAddressKey(candidate.address);
+    const existingIndex = unique.findIndex((address) => normalizedSavedAddressKey(address.address) === key);
+    if (existingIndex < 0) {
+      unique.push({ ...candidate, id: candidate.id || `address-${unique.length + 1}` });
+      continue;
+    }
+    const existing = unique[existingIndex];
+    if (candidate.default && !existing.default) {
+      unique[existingIndex] = {
+        ...candidate,
+        ...existing,
+        id: existing.id || candidate.id || `address-${existingIndex + 1}`,
+        default: true,
+        location: existing.location || candidate.location || null
+      };
+    } else if (!existing.location && candidate.location) {
+      unique[existingIndex] = { ...existing, location: candidate.location };
+    }
+  }
+  const defaultIndex = unique.findIndex((address) => address.default);
+  return unique.map((address, index) => ({ ...address, default: index === (defaultIndex < 0 && unique.length ? 0 : defaultIndex) }));
+}
+
+function readPersonalStateFor(login) {
+  if (typeof login !== "string" || !login) return null;
+  try {
+    const key = `nl-personal:${login}`;
+    const stored = localStorage.getItem(key) || sessionStorage.getItem(key);
+    if (!stored) return null;
+    const state = JSON.parse(stored);
+    if (!state || typeof state !== "object" || Array.isArray(state)) return null;
+    const normalized = { ...state, addresses: normalizePersonalAddresses(state.addresses) };
+    if (JSON.stringify(normalized) !== JSON.stringify(state)) localStorage.setItem(key, JSON.stringify(normalized));
+    sessionStorage.removeItem(key);
+    return normalized;
+  } catch {
+    return null;
+  }
+}
+
+window.NoLimitPersonalState = Object.freeze({
+  read: readPersonalStateFor,
+  normalizeAddresses: normalizePersonalAddresses
+});
+window.NoLimitClientRequests = Object.freeze({
+  read(login) {
+    if (typeof login !== "string" || !login) return [];
+    try {
+      const records = readClientRequestStore()[login];
+      return Array.isArray(records)
+        ? records.filter((record) => record && record.accountLogin === login &&
+          typeof record.number === "string" && typeof record.createdAt === "string" &&
+          typeof record.status === "string")
+        : [];
+    } catch {
+      return [];
+    }
+  },
+  findDuplicate(login, fingerprint) {
+    if (!fingerprint) return null;
+    return this.read(login).find((record) => record.fingerprint === fingerprint) || null;
+  },
+  save(login, record) {
+    if (typeof login !== "string" || !login || record?.accountLogin !== login ||
+        typeof record.number !== "string" || typeof record.fingerprint !== "string") {
+      throw new TypeError("Dopyt nie je priradený k platnému účtu.");
+    }
+    const store = readClientRequestStore();
+    const records = Array.isArray(store[login]) ? store[login] : [];
+    const duplicate = records.find((item) => item?.fingerprint === record.fingerprint);
+    if (duplicate) return { record: duplicate, duplicate: true };
+    store[login] = [record, ...records];
+    localStorage.setItem(clientRequestStorageKey, JSON.stringify(store));
+    return { record, duplicate: false };
+  }
 });
 
 document.querySelectorAll("form:not(#calculator-form)").forEach((form) => {
@@ -645,6 +896,26 @@ const companyLocations = Object.freeze({
   })
 });
 window.NoLimitCompanyLocations = companyLocations;
+const pickupLocations = Object.freeze(["zilina", "banska-bystrica", "kosice", "headquarters"].map((id) =>
+  Object.freeze({ id, ...companyLocations[id] })
+));
+function pickupLocationLabel(location) {
+  const street = location.address.split(",")[0].trim();
+  return `${location.name} – ${street}, ${location.postcode} ${location.settlement}`;
+}
+function findPickupLocation(value) {
+  const normalized = normalizeLocationText(String(value || ""));
+  if (normalized === normalizeLocationText("Sklad Žilina – Strečno")) return pickupLocations[0];
+  return pickupLocations.find((location) => [
+    location.id,
+    location.name,
+    location.address,
+    pickupLocationLabel(location)
+  ].some((candidate) => normalizeLocationText(candidate) === normalized)) || null;
+}
+window.NoLimitPickupLocations = pickupLocations;
+window.NoLimitPickupLocationFor = findPickupLocation;
+window.NoLimitPickupLocationLabel = pickupLocationLabel;
 
 const companyLocationSuggestions = Object.entries(companyLocations).map(([id, location]) => {
   const locationLine = [
@@ -668,6 +939,19 @@ const companyLocationSuggestions = Object.entries(companyLocations).map(([id, lo
     exact: false
   };
 });
+
+function coordinatesForKnownCompanyAddress(address) {
+  const normalized = normalizeLocationText(String(address || ""));
+  const match = companyLocationSuggestions.find((location) => [
+    location.label,
+    `${location.streetLine}, ${location.postcode} ${location.settlement}`
+  ].some((candidate) => normalizeLocationText(candidate) === normalized));
+  return match ? {
+    latitude: match.latitude,
+    longitude: match.longitude,
+    countrycode: "SK"
+  } : null;
+}
 
 const supportedEuropeanCountryCodes = new Set([
   "AL", "AD", "AT", "BY", "BE", "BA", "BG", "HR", "CY", "CZ", "DK", "EE",
@@ -849,15 +1133,30 @@ async function validateRestrictedAddress(field) {
   const value = String(field?.value || "").trim();
   if (!restriction || !value) return { valid: true };
 
+  if (isForeignShippingAddress(value)) {
+    return { valid: false, message: "Preprava je dostupná iba na území Slovenska." };
+  }
+
   const explicitCountry = explicitAddressCountryCode(value);
   if (explicitCountry && explicitCountry !== restriction) {
     return { valid: false, message: "Preprava je dostupná iba na území Slovenska." };
   }
-  if (field.dataset.countryCode === restriction) return { valid: true };
+  if (addressRequiresPostcode(field) &&
+      (field.dataset.addressIncomplete === "true" || !addressHasValidPostcode(field, value))) {
+    return { valid: false, message: "Doplňte presnú adresu vrátane platného slovenského PSČ." };
+  }
+  if (field.dataset.countryCode === restriction) {
+    const latitude = Number(field.dataset.latitude);
+    const longitude = Number(field.dataset.longitude);
+    if (Number.isFinite(latitude) && Number.isFinite(longitude)) {
+      return { valid: true, location: { latitude, longitude, countrycode: restriction } };
+    }
+    delete field.dataset.countryCode;
+  }
   if (field.dataset.countryCode && field.dataset.countryCode !== restriction) {
     return { valid: false, message: "Preprava je dostupná iba na území Slovenska." };
   }
-  const companyMatch = companyLocationSuggestions.some((location) =>
+  const companyMatch = companyLocationSuggestions.find((location) =>
     location.countrycode === restriction && locationMatchScore(value, {
       street: location.streetLine,
       postcode: location.postcode,
@@ -868,19 +1167,27 @@ async function validateRestrictedAddress(field) {
   );
   if (companyMatch) {
     field.dataset.countryCode = restriction;
-    return { valid: true };
+    field.dataset.latitude = String(companyMatch.latitude);
+    field.dataset.longitude = String(companyMatch.longitude);
+    return {
+      valid: true,
+      location: { latitude: companyMatch.latitude, longitude: companyMatch.longitude, countrycode: restriction }
+    };
   }
 
   try {
     const features = await photonApiFeatures(value, { countrycode: restriction }, new AbortController().signal);
+    if (String(field.value || "").trim() !== value) {
+      return { valid: false, message: "Adresa sa zmenila počas overovania. Skontrolujte ju a skúste znova." };
+    }
     const queryTokens = locationTextTokens(value);
     const strictSingleName = queryTokens.length === 1 && !/^\d+$/.test(queryTokens[0]);
-    const match = features.some((feature, index) => {
+    const match = features.map((feature, index) => {
       if (!isSupportedEuropeanFeature(feature) ||
           String(feature.properties?.countrycode || "").toUpperCase() !== restriction ||
           !Array.isArray(feature.geometry?.coordinates) ||
           feature.geometry.coordinates.length < 2 ||
-          !feature.geometry.coordinates.every(Number.isFinite)) return false;
+        !feature.geometry.coordinates.every(Number.isFinite)) return null;
       const fields = photonFeatureFields(feature);
       if (strictSingleName && ![
         fields.placeName,
@@ -889,14 +1196,19 @@ async function validateRestrictedAddress(field) {
         fields.district,
         fields.locality
       ].some((candidate) => candidate && normalizeLocationText(candidate) === normalizeLocationText(value))) {
-        return false;
+        return null;
       }
       const suggestion = geocoderSuggestion(feature, index, value);
-      return Boolean(suggestion && suggestion.relevance !== null);
-    });
+      return suggestion && suggestion.relevance !== null ? suggestion : null;
+    }).find(Boolean);
     if (!match) return { valid: false, message: "Preprava je dostupná iba na území Slovenska." };
     field.dataset.countryCode = restriction;
-    return { valid: true };
+    field.dataset.latitude = String(match.latitude);
+    field.dataset.longitude = String(match.longitude);
+    return {
+      valid: true,
+      location: { latitude: match.latitude, longitude: match.longitude, countrycode: restriction }
+    };
   } catch (error) {
     return {
       valid: false,
@@ -908,18 +1220,29 @@ async function validateRestrictedAddress(field) {
 }
 
 async function validateRestrictedAddresses(form) {
+  const pairValidator = addressPairValidators.get(form);
+  if (pairValidator && !pairValidator.validate()) return false;
   const fields = Array.from(form?.querySelectorAll("[data-country-restriction]") || []);
   let firstInvalid = null;
   for (const field of fields) {
     if (field.disabled || field.closest("[hidden]") || !field.value.trim()) continue;
     const result = await validateRestrictedAddress(field);
     if (result.valid) {
+      if (result.location) {
+        field.dataset.latitude = String(result.location.latitude);
+        field.dataset.longitude = String(result.location.longitude);
+        const latitudeTarget = field.dataset.latitudeTarget && document.querySelector(field.dataset.latitudeTarget);
+        const longitudeTarget = field.dataset.longitudeTarget && document.querySelector(field.dataset.longitudeTarget);
+        if (latitudeTarget) latitudeTarget.value = String(result.location.latitude);
+        if (longitudeTarget) longitudeTarget.value = String(result.location.longitude);
+      }
       if (field.getAttribute("aria-invalid") === "true") clearFormFieldError(field);
       continue;
     }
     showFormFieldError(field, result.message);
     firstInvalid ||= field;
   }
+  if (pairValidator && !pairValidator.validate()) return false;
   if (firstInvalid) firstInvalid.focus();
   return !firstInvalid;
 }
@@ -957,6 +1280,7 @@ function geocoderSuggestion(feature, index, query, parentCity = "") {
   ];
   return {
     ...formatPhotonFeature(feature, placeParentCity),
+    postcode: fields.postcode,
     latitude,
     longitude,
     source: "geocoder",
@@ -967,9 +1291,11 @@ function geocoderSuggestion(feature, index, query, parentCity = "") {
       fields.street || fields.houseNumber ? 4 : 5,
     placeName: fields.placeName,
     placeKind: fields.placeKind,
+    isPostcode: fields.isPostcode,
     isCity: fields.isCity,
     isDivision: fields.isDivision,
     isLocality: fields.isLocality,
+    hasStreetAddress: Boolean(fields.street && fields.houseNumber),
     settlement,
     parentCityName: placeParentCity || (fields.isCity ? fields.placeName : ""),
     district: fields.district,
@@ -1014,6 +1340,9 @@ let locationListId = 0;
 
 function setupLocationAutocomplete(input) {
   if (!input) return;
+  if (input.dataset.locationAutocomplete === "address") {
+    input.dataset.countryRestriction = "SK";
+  }
 
   const wrapper = document.createElement("span");
   wrapper.className = "location-autocomplete";
@@ -1048,6 +1377,8 @@ function setupLocationAutocomplete(input) {
   let activeIndex = -1;
   let timer = null;
   let controller = null;
+  let searchPending = false;
+  let searchGeneration = 0;
   let suppressSearch = false;
 
   function closeSuggestions() {
@@ -1075,6 +1406,13 @@ function setupLocationAutocomplete(input) {
     input.value = suggestion.label;
     if (suggestion.countrycode) input.dataset.countryCode = suggestion.countrycode;
     else delete input.dataset.countryCode;
+    if (Number.isFinite(suggestion.latitude) && Number.isFinite(suggestion.longitude)) {
+      input.dataset.latitude = String(suggestion.latitude);
+      input.dataset.longitude = String(suggestion.longitude);
+    } else {
+      delete input.dataset.latitude;
+      delete input.dataset.longitude;
+    }
     suppressSearch = true;
     input.dispatchEvent(new Event("input", { bubbles: true }));
     input.dispatchEvent(new Event("change", { bubbles: true }));
@@ -1088,12 +1426,18 @@ function setupLocationAutocomplete(input) {
 
   function renderSuggestions(results) {
     list.replaceChildren();
-    suggestions = results;
+    suggestions = addressRequiresPostcode(input)
+      ? results.filter((suggestion) => suggestion.countrycode === "SK" &&
+        /^\d{3}\s?\d{2}$/.test(suggestion.postcode || "") &&
+        addressHasValidPostcode(input, suggestion.label))
+      : results;
     activeIndex = -1;
     if (!suggestions.length) {
       list.hidden = true;
       input.setAttribute("aria-expanded", "false");
-      status.textContent = input.dataset.countryRestriction?.toUpperCase() === "SK"
+      status.textContent = addressRequiresPostcode(input)
+        ? "Nenašiel sa slovenský návrh s PSČ. Presnú adresu môžete doplniť ručne."
+        : input.dataset.countryRestriction?.toUpperCase() === "SK"
         ? "Preprava je dostupná iba na území Slovenska."
         : "Pre zadaný názov sa nenašiel návrh. Adresu môžete doplniť ručne.";
       return;
@@ -1316,15 +1660,28 @@ function setupLocationAutocomplete(input) {
     }
   }
 
+  function clearIncompleteAddress() {
+    if (input.dataset.addressIncomplete === "true") {
+      const hint = input.closest(".location-autocomplete")?.querySelector(".location-autocomplete-hint");
+      if (hint) hint.textContent = "Doplňte ulicu, číslo domu a PSČ; presnú adresu môžete zadať aj ručne.";
+    }
+    delete input.dataset.addressIncomplete;
+  }
+
   input.addEventListener("input", () => {
+    clearIncompleteAddress();
     clearTimeout(timer);
     controller?.abort();
+    searchPending = false;
+    searchGeneration += 1;
     if (suppressSearch) {
       suppressSearch = false;
       closeSuggestions();
       return;
     }
     delete input.dataset.countryCode;
+    delete input.dataset.latitude;
+    delete input.dataset.longitude;
     const query = input.value.trim();
     if (query.length < 2) {
       controller?.abort();
@@ -1334,18 +1691,45 @@ function setupLocationAutocomplete(input) {
     }
     closeSuggestions();
     status.textContent = "Vyhľadávam adresy a mestá…";
-    timer = setTimeout(() => searchLocations(query), 120);
+    timer = setTimeout(() => {
+      timer = null;
+      searchPending = true;
+      const generation = ++searchGeneration;
+      searchLocations(query).finally(() => {
+        if (generation === searchGeneration) searchPending = false;
+      });
+    }, 120);
   });
 
   input.addEventListener("locationreset", () => {
+    clearIncompleteAddress();
     clearTimeout(timer);
     controller?.abort();
+    timer = null;
+    searchPending = false;
+    searchGeneration += 1;
     closeSuggestions();
     status.textContent = "";
   });
 
   input.addEventListener("keydown", (event) => {
+    if (event.key === "Enter") {
+      event.preventDefault();
+      if (!list.hidden && suggestions.length) {
+        chooseSuggestion(suggestions[activeIndex >= 0 ? activeIndex : 0]);
+      } else {
+        status.textContent = timer !== null || searchPending
+          ? "Počkajte na dokončenie vyhľadávania adries."
+          : "Na odoslanie formulára použite tlačidlo.";
+      }
+      return;
+    }
     if (list.hidden) {
+      if (event.key === "Enter" && (timer !== null || searchPending)) {
+        event.preventDefault();
+        status.textContent = "Počkajte na dokončenie vyhľadávania adries.";
+        return;
+      }
       if (event.key === "Escape") {
         controller?.abort();
         closeSuggestions();
@@ -1379,10 +1763,175 @@ function setupLocationAutocomplete(input) {
 
 window.NoLimitLocationSearch = Object.freeze({
   setup: setupLocationAutocomplete,
+  hasValidPostcode: addressHasValidPostcode,
   validateRestrictedAddress,
   validateRestrictedAddresses
 });
 document.querySelectorAll("[data-location-autocomplete]").forEach(setupLocationAutocomplete);
+
+function normalizedCompleteAddress(value) {
+  return normalizeLocationText(value)
+    .replace(/([a-z])([0-9])/g, "$1 $2")
+    .replace(/([0-9])([a-z])/g, "$1 $2")
+    .replace(/\b(?:slovensko|slovakia|sk)\b/g, " ")
+    .replace(/[^a-z0-9]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .replace(/\b(\d{3})\s+(\d{2})\b/g, "$1$2");
+}
+
+window.NoLimitAddressPair = Object.freeze({
+  bind(form, loadingField, deliveryField) {
+    if (!form || !loadingField || !deliveryField) return { validate: () => true };
+    const fields = [loadingField, deliveryField];
+    let duplicate = false;
+    const message = "Miesto nakládky a vykládky nesmie byť rovnaké.";
+    const update = () => {
+      const loading = normalizedCompleteAddress(loadingField.value);
+      const delivery = normalizedCompleteAddress(deliveryField.value);
+      const sameAddress = Boolean(loading && delivery && loading === delivery);
+      if (sameAddress) {
+        duplicate = true;
+        fields.forEach((field) => window.NoLimitFormValidation.showFieldError(field, message));
+        return false;
+      }
+      if (duplicate) {
+        duplicate = false;
+        fields.forEach((field) => {
+          window.NoLimitFormValidation.clearFieldError(field);
+          if (field.value.trim()) {
+            window.NoLimitFormValidation.validateField(field);
+            validateRestrictedAddressField(field);
+          }
+        });
+      }
+      return true;
+    };
+    const updateChangedAddress = (event) => {
+      if (event.target === loadingField || event.target === deliveryField) update();
+    };
+    for (const eventName of ["input", "change", "locationselected", "locationreset"]) {
+      form.addEventListener(eventName, updateChangedAddress, true);
+    }
+    update();
+    const validator = Object.freeze({ validate: update });
+    addressPairValidators.set(form, validator);
+    return validator;
+  }
+});
+
+function savedAddressesForCurrentAccount() {
+  let account = null;
+  try { account = JSON.parse(sessionStorage.getItem("nl-current-account") || "null"); } catch { account = null; }
+  if (!account || typeof account.login !== "string") return [];
+  if (account.type === "personal") {
+    const state = readPersonalStateFor(account.login);
+    return (Array.isArray(state?.addresses) ? state.addresses : [])
+      .filter((address) => typeof address?.address === "string" && address.address.trim() &&
+        !isForeignShippingAddress(address.address))
+      .map((address) => ({
+        ...address,
+        location: address.location || coordinatesForKnownCompanyAddress(address.address)
+      }))
+      .sort((first, second) => Number(Boolean(second.default)) - Number(Boolean(first.default)));
+  }
+  if (account.type === "business") {
+    try {
+      const savedProfile = JSON.parse(localStorage.getItem(`nl-company-profile:${account.login}`) || "null");
+      const address = savedProfile?.address || account.address || "";
+      return address && !isForeignShippingAddress(address)
+        ? [{ id: `company-${account.login}`, label: "Sídlo firmy", address, default: true,
+          location: savedProfile?.addressLocation || account.addressLocation || coordinatesForKnownCompanyAddress(address) }]
+        : [];
+    } catch { return []; }
+  }
+  return [];
+}
+
+function setupSavedAddressPickers() {
+  const addresses = savedAddressesForCurrentAccount();
+  document.querySelectorAll("[data-saved-address-for]").forEach((picker) => {
+    const input = document.getElementById(picker.dataset.savedAddressFor);
+    const fieldLabel = picker.closest("label");
+    if (!input || !fieldLabel) return;
+    const availableAddresses = addressRequiresPostcode(input)
+      ? addresses.filter((address) => addressHasValidPostcode(input, address.address))
+      : addresses;
+    picker.replaceChildren(new Option("Vybrať uloženú adresu", ""));
+    fieldLabel.hidden = availableAddresses.length === 0;
+    availableAddresses.forEach((address, index) => {
+      const label = `${address.default ? "Predvolená · " : ""}${address.label}: ${address.address}`;
+      const option = new Option(label, String(index));
+      option.dataset.address = address.address;
+      if (Number.isFinite(address.location?.latitude)) option.dataset.latitude = String(address.location.latitude);
+      if (Number.isFinite(address.location?.longitude)) option.dataset.longitude = String(address.location.longitude);
+      picker.add(option);
+    });
+
+    const writeCoordinates = (location) => {
+      const latitudeTarget = input.dataset.latitudeTarget && document.querySelector(input.dataset.latitudeTarget);
+      const longitudeTarget = input.dataset.longitudeTarget && document.querySelector(input.dataset.longitudeTarget);
+      if (latitudeTarget) latitudeTarget.value = Number.isFinite(location?.latitude) ? String(location.latitude) : "";
+      if (longitudeTarget) longitudeTarget.value = Number.isFinite(location?.longitude) ? String(location.longitude) : "";
+    };
+    let applyingSavedAddress = false;
+    input.addEventListener("input", () => {
+      if (applyingSavedAddress) return;
+      picker.value = "";
+      writeCoordinates(null);
+    });
+    input.addEventListener("locationreset", () => writeCoordinates(null));
+    input.addEventListener("locationselected", (event) => {
+      const location = event.detail || {};
+      if (location.source !== "saved-address") picker.value = "";
+      writeCoordinates(location);
+    });
+    picker.addEventListener("change", () => {
+      const address = availableAddresses[Number(picker.value)];
+      if (!address) return;
+      applyingSavedAddress = true;
+      input.value = address.address;
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+      input.dispatchEvent(new Event("locationreset"));
+      input.dataset.countryCode = "SK";
+      if (Number.isFinite(address.location?.latitude) && Number.isFinite(address.location?.longitude)) {
+        input.dataset.latitude = String(address.location.latitude);
+        input.dataset.longitude = String(address.location.longitude);
+      } else {
+        delete input.dataset.latitude;
+        delete input.dataset.longitude;
+      }
+      input.dispatchEvent(new CustomEvent("locationselected", {
+        bubbles: true,
+        detail: {
+          label: address.address,
+          latitude: address.location?.latitude,
+          longitude: address.location?.longitude,
+          countrycode: "SK",
+          source: "saved-address"
+        }
+      }));
+      picker.value = String(availableAddresses.indexOf(address));
+      input.dispatchEvent(new Event("change", { bubbles: true }));
+      applyingSavedAddress = false;
+    });
+  });
+}
+
+window.NoLimitSavedAddresses = Object.freeze({
+  list: savedAddressesForCurrentAccount,
+  selectFor(inputId, address) {
+    const picker = Array.from(document.querySelectorAll("[data-saved-address-for]"))
+      .find((candidate) => candidate.dataset.savedAddressFor === inputId.replace(/^#/, ""));
+    if (!picker) return false;
+    const option = Array.from(picker.options).find((candidate) => candidate.dataset.address === address);
+    if (!option) return false;
+    picker.value = option.value;
+    picker.dispatchEvent(new Event("change", { bubbles: true }));
+    return true;
+  }
+});
+setupSavedAddressPickers();
 
 document.querySelectorAll(".password-toggle").forEach((button) => {
   button.addEventListener("click", () => {
@@ -1539,6 +2088,141 @@ const trackingData = {
   }
 };
 
+const slovakFallbackAddress = `${companyLocations.headquarters.address.split(",")[0].trim()}, ${companyLocations.headquarters.postcode} ${companyLocations.headquarters.settlement}, Slovensko`;
+
+function sanitizePersonalAddressState(state) {
+  if (!state || typeof state !== "object" || Array.isArray(state)) return state;
+  const addresses = Array.isArray(state.addresses)
+    ? state.addresses.filter((entry) => !isForeignShippingAddress(entry?.address))
+    : [];
+  if (addresses.length && !addresses.some((entry) => entry.default)) addresses[0].default = true;
+  const preferences = { ...(state.preferences || {}) };
+  if (isForeignShippingAddress(preferences.address)) {
+    preferences.address = addresses.find((entry) => entry.default)?.address || "";
+  }
+  if (preferences.time && !validTimeEntryPattern.test(String(preferences.time))) {
+    preferences.time = "";
+  }
+  const pickup = findPickupLocation(preferences.pickup);
+  preferences.pickup = pickup?.id || "";
+  return { ...state, addresses, preferences };
+}
+
+function migrateStoredSlovakAddresses() {
+  try {
+    for (const key of Object.keys(localStorage)) {
+      try {
+        const stored = JSON.parse(localStorage.getItem(key));
+        if (key.startsWith("nl-personal:") && stored && typeof stored === "object") {
+          const cleaned = sanitizePersonalAddressState(stored);
+          if (JSON.stringify(cleaned) !== JSON.stringify(stored)) {
+            localStorage.setItem(key, JSON.stringify(cleaned));
+          }
+        } else if (key.startsWith("nl-company-profile:") &&
+            stored && typeof stored.address === "string" && isForeignShippingAddress(stored.address)) {
+          localStorage.setItem(key, JSON.stringify({ ...stored, address: slovakFallbackAddress }));
+        }
+      } catch {
+        // Keep unrelated or unreadable site data intact.
+      }
+    }
+
+    for (const key of Object.keys(sessionStorage)) {
+      if (!key.startsWith("nl-personal:")) continue;
+      try {
+        if (localStorage.getItem(key)) {
+          sessionStorage.removeItem(key);
+          continue;
+        }
+        const legacyState = JSON.parse(sessionStorage.getItem(key));
+        const cleaned = sanitizePersonalAddressState(legacyState);
+        localStorage.setItem(key, JSON.stringify(cleaned));
+        sessionStorage.removeItem(key);
+      } catch {
+        // Keep legacy state in place if migration cannot be completed.
+      }
+    }
+
+    const savedDeliveriesKey = "no-limit-logistics-delivery-changes";
+    const savedDeliveriesText = localStorage.getItem(savedDeliveriesKey);
+    if (savedDeliveriesText) {
+      try {
+        const savedDeliveries = JSON.parse(savedDeliveriesText);
+        let changed = false;
+        for (const [number, delivery] of Object.entries(savedDeliveries)) {
+          if (!delivery || typeof delivery !== "object") continue;
+          if (delivery.method === "branch") {
+            const pickup = findPickupLocation(delivery.pickup) || pickupLocations[0];
+            const pickupAddress = pickupLocationLabel(pickup);
+            if (delivery.pickup !== pickup.id || delivery.address !== pickupAddress) {
+              savedDeliveries[number] = { ...delivery, pickup: pickup.id, address: pickupAddress };
+              changed = true;
+            }
+          } else if (isForeignShippingAddress(delivery.address)) {
+            const fallback = trackingData[number]?.deliveryAddress || slovakFallbackAddress;
+            savedDeliveries[number] = { ...delivery, address: fallback, pickup: "" };
+            changed = true;
+          }
+        }
+        if (changed) localStorage.setItem(savedDeliveriesKey, JSON.stringify(savedDeliveries));
+      } catch {
+        // Do not discard other delivery records if a legacy value is malformed.
+      }
+    }
+
+    try {
+      const requestStore = readClientRequestStore();
+      let changed = false;
+      for (const [login, records] of Object.entries(requestStore)) {
+        if (!Array.isArray(records)) continue;
+        const cleanRecords = records.filter((record) =>
+          !isForeignShippingAddress(record?.loadingPlace) &&
+          !isForeignShippingAddress(record?.deliveryPlace)
+        );
+        if (cleanRecords.length !== records.length) {
+          requestStore[login] = cleanRecords;
+          changed = true;
+        }
+      }
+      if (changed) localStorage.setItem(clientRequestStorageKey, JSON.stringify(requestStore));
+    } catch {
+      // Leave malformed request storage untouched so it can be recovered separately.
+    }
+  } catch {
+    // Storage may be disabled; normal in-memory demo behavior should still work.
+  }
+
+  for (const key of ["nl-accounts", "nl-current-account"]) {
+    try {
+      const value = sessionStorage.getItem(key);
+      if (!value) continue;
+      const parsed = JSON.parse(value);
+      const sanitizeAccount = (account) => account && typeof account === "object" &&
+        isForeignShippingAddress(account.address)
+        ? { ...account, address: slovakFallbackAddress }
+        : account;
+      const cleaned = Array.isArray(parsed) ? parsed.map(sanitizeAccount) : sanitizeAccount(parsed);
+      if (JSON.stringify(cleaned) !== JSON.stringify(parsed)) {
+        sessionStorage.setItem(key, JSON.stringify(cleaned));
+      }
+    } catch {
+      // Preserve valid session data even if an unrelated account entry is malformed.
+    }
+  }
+
+  for (const handoffKey of ["nl-calculator-order-handoff", "nl-shipment-calculator", "nl-order-completion"]) {
+    try {
+      const handoff = JSON.parse(sessionStorage.getItem(handoffKey) || "null");
+      const addresses = [handoff?.origin, handoff?.destination, handoff?.loadingPlace, handoff?.deliveryPlace];
+      if (addresses.some(isForeignShippingAddress)) sessionStorage.removeItem(handoffKey);
+    } catch {
+      sessionStorage.removeItem(handoffKey);
+    }
+  }
+}
+
+migrateStoredSlovakAddresses();
+
 const demoPickup = sessionStorage.getItem("nl-demo-pickup-at");
 if (demoPickup) {
   trackingData["TEST-ODBER-001"].status = "Prevzatá zákazníkom";
@@ -1572,13 +2256,26 @@ if (trackingForm) {
   const trackingCardLabel = document.querySelector("#tracking-card-label");
   const deliveryForm = document.querySelector("#delivery-form");
   const deliveryMessage = document.querySelector("#delivery-message");
+  const deliveryAddressField = document.querySelector("#delivery-address");
+  const deliveryAddressLabel = document.querySelector("#delivery-address-label");
+  const deliverySavedAddressField = document.querySelector("#delivery-saved-address-field");
+  const deliverySavedAddressPicker = document.querySelector("#delivery-saved-address");
+  const deliveryPickupField = document.querySelector("#delivery-pickup-field");
+  const deliveryPickup = document.querySelector("#delivery-pickup");
+  const deliveryMethodField = document.querySelector("#delivery-method");
+  const deliveryDateField = document.querySelector("#delivery-date");
+  deliveryPickup.replaceChildren(new Option("Vyberte odberné miesto", ""));
+  pickupLocations.forEach((location) => deliveryPickup.add(new Option(pickupLocationLabel(location), location.id)));
+  const deliverySlotOptions = Array.from(deliveryDateField.options)
+    .filter((option) => option.value)
+    .map((option) => ({ value: option.value, label: option.textContent }));
   const deliveryMethods = {
     address: "Doručenie na adresu",
     branch: "Osobný odber na pobočke"
   };
-  const availableDeliveryDates = new Set(
-    Array.from(document.querySelectorAll("#delivery-date option"), (option) => option.value)
-  );
+  const availableDeliveryDates = new Set(deliverySlotOptions.map((option) => option.value));
+  const publishedPickupHours = Object.freeze({ weekdays: [2, 3, 4, 5], weekdayStart: 11 * 60, weekdayEnd: 19 * 60, saturdayStart: 9 * 60, saturdayEnd: 15 * 60 });
+  const pickupHoursByLocation = new Map(pickupLocations.map((location) => [location.id, publishedPickupHours]));
   const deliveryStorageKey = "no-limit-logistics-delivery-changes";
   const savedDeliveries = Object.create(null);
   let deliveryStorageError = "";
@@ -1606,6 +2303,7 @@ if (trackingForm) {
         const result = trackingData[number];
         savedDeliveries[number] = {
           address: delivery.address,
+          pickup: pickupLocations.some((location) => location.id === delivery.pickup) ? delivery.pickup : "",
           date: availableDeliveryDates.has(delivery.date)
             ? delivery.date
             : result.estimatedDelivery?.slice(0, 16) || result.deliveredAt?.slice(0, 16) || "",
@@ -1637,8 +2335,7 @@ if (trackingForm) {
   }
 
   function clearDeliveryMessage() {
-    deliveryMessage.textContent = "";
-    deliveryMessage.classList.remove("is-success");
+    window.NoLimitFormFeedback.clear(deliveryMessage, deliveryForm.querySelector('button[type="submit"]'));
   }
 
   function renderTracking(number, result, revealResult = true) {
@@ -1647,7 +2344,7 @@ if (trackingForm) {
     const branchPickup = method === "branch";
     const branch = result.branch;
     const pickup = result.pickup;
-    const routeLabels = pickup
+    const routeLabels = branchPickup
       ? ["Prijatá", "V preprave", "Pripravená na osobný odber", "Prevzatá zákazníkom"]
       : ["Prijatá", "V preprave", "V doručovaní", "Doručená"];
     const statusIndex = routeLabels.indexOf(result.status);
@@ -1665,6 +2362,8 @@ if (trackingForm) {
     document.querySelector("#tracking-time-label").textContent =
       pickup
         ? result.status === "Prevzatá zákazníkom" ? "Prevzaté" : "Pripravená na odber od"
+        : branchPickup
+        ? "Zvolený termín osobného odberu"
         : result.status === "Doručená"
         ? "Doručené"
         : result.delayed
@@ -1725,22 +2424,64 @@ if (trackingForm) {
     const result = trackingData[activeTrackingNumber];
     const saved = savedDeliveries[activeTrackingNumber] || {};
     const account = JSON.parse(sessionStorage.getItem("nl-current-account") || "null");
-    const state = account?.type === "personal" ? JSON.parse(sessionStorage.getItem(`nl-personal:${account.login}`) || "null") : null;
-    const preferredAddress = state?.addresses?.find((item) => item.default)?.address;
+    const state = account?.type === "personal" ? window.NoLimitPersonalState.read(account.login) : null;
+    const preferredAddress = state?.preferences?.address || state?.addresses?.find((item) => item.default)?.address;
     const method = saved.method || state?.preferences?.method || result.deliveryMethod;
-    const address = saved.address || (method === "branch" ? state?.preferences?.pickup || result.branch.pickupAddress : preferredAddress || result.deliveryAddress) || "";
-    document.querySelector("#delivery-method").value = method;
-    document.querySelector("#delivery-address").value = address;
-    document.querySelector("#delivery-date").value =
+    const pickup = findPickupLocation(saved.pickup || state?.preferences?.pickup || result.pickup?.locationId) || pickupLocations[0];
+    deliveryMethodField.value = method;
+    deliveryAddressField.value = saved.method === "address"
+      ? saved.address || preferredAddress || result.deliveryAddress || ""
+      : preferredAddress || result.deliveryAddress || "";
+    deliveryPickup.value = pickup.id;
+    syncDeliveryMethodFields();
+    deliveryDateField.value =
       saved.date || result.estimatedDelivery?.slice(0, 16) || "";
-    addressBeforeBranch = saved.method === "branch" ? result.deliveryAddress || "" : address;
+    addressBeforeBranch = deliveryAddressField.value;
     previousDeliveryMethod = method;
     const preferenceNote = document.querySelector("#delivery-preference-note");
     const preferredTime = state?.preferences?.time;
     preferenceNote.hidden = !preferredTime;
     preferenceNote.textContent = preferredTime ? `Preferovaný čas: ${preferredTime}. Nie je garantovaným termínom.` : "";
-    document.querySelector("#delivery-address-label").firstChild.textContent =
-      method === "branch" ? "Miesto odberu" : "Adresa doručenia";
+  }
+
+  function pickupSlotIsOpen(slotValue, locationId) {
+    const hours = pickupHoursByLocation.get(locationId);
+    const match = slotValue.match(/^(\d{4}-\d{2}-\d{2})T(\d{2}):(\d{2})$/);
+    if (!hours || !match) return false;
+    const weekday = new Date(`${match[1]}T12:00:00`).getDay();
+    const minutes = Number(match[2]) * 60 + Number(match[3]);
+    if (hours.weekdays.includes(weekday)) return minutes >= hours.weekdayStart && minutes < hours.weekdayEnd;
+    return weekday === 6 && minutes >= hours.saturdayStart && minutes < hours.saturdayEnd;
+  }
+
+  function updateDeliverySlotOptions() {
+    const selectedValue = deliveryDateField.value;
+    const isPickup = deliveryMethodField.value === "branch";
+    const options = deliverySlotOptions.filter((option) =>
+      !isPickup || pickupSlotIsOpen(option.value, deliveryPickup.value)
+    );
+    deliveryDateField.replaceChildren(new Option("Vyberte termín", ""), ...options.map((option) => new Option(option.label, option.value)));
+    deliveryDateField.value = options.some((option) => option.value === selectedValue) ? selectedValue : "";
+    const note = document.querySelector("#delivery-slot-note");
+    if (isPickup) {
+      const location = pickupLocations.find((item) => item.id === deliveryPickup.value);
+      note.textContent = `Pre ${location?.name || "odberné miesto"} sú dostupné len uvedené termíny počas otváracích hodín: utorok – piatok 11:00 – 19:00, sobota 09:00 – 15:00.`;
+    } else {
+      note.textContent = "Vyberte jeden z dostupných intervalov doručenia na adresu.";
+    }
+  }
+
+  function syncDeliveryMethodFields() {
+    const isPickup = deliveryMethodField.value === "branch";
+    deliveryAddressLabel.hidden = isPickup;
+    deliverySavedAddressField.hidden = isPickup || deliverySavedAddressPicker.options.length <= 1;
+    deliveryAddressField.disabled = isPickup;
+    deliveryAddressField.required = !isPickup;
+    deliveryPickupField.hidden = !isPickup;
+    deliveryPickup.disabled = !isPickup;
+    deliveryPickup.required = isPickup;
+    if (isPickup) deliveryAddressField.dispatchEvent(new Event("locationreset"));
+    updateDeliverySlotOptions();
   }
 
   trackingForm.addEventListener("submit", (event) => {
@@ -1808,7 +2549,12 @@ if (trackingForm) {
     sessionStorage.setItem("nl-demo-pickup-at", result.pickup.pickedUpAt);
     const notified = addPersonalNotification(activeTrackingNumber, "Zásielka bola v ukážke označená ako prevzatá.");
     renderTracking(activeTrackingNumber, result, false);
-    if (!notified) document.querySelector("#pickup-message").textContent += " Upozornenie sa nepodarilo uložiť.";
+    window.NoLimitFormFeedback.showSuccess(
+      document.querySelector("#pickup-message"),
+      document.querySelector("#simulate-pickup"),
+      `Zásielka bola označená ako prevzatá zákazníkom.${notified ? "" : " Upozornenie sa nepodarilo uložiť."}`,
+      "Prevzaté"
+    );
   });
 
   document.addEventListener("click", (event) => {
@@ -1827,35 +2573,41 @@ if (trackingForm) {
 
   deliveryForm.addEventListener("input", clearDeliveryMessage);
   deliveryForm.addEventListener("change", clearDeliveryMessage);
-  document.querySelector("#delivery-address").addEventListener("input", (event) => {
+  deliveryAddressField.addEventListener("input", (event) => {
     if (document.querySelector("#delivery-method").value === "address") {
       addressBeforeBranch = event.currentTarget.value;
     }
   });
-  document.querySelector("#delivery-method").addEventListener("change", (event) => {
+  deliveryMethodField.addEventListener("change", (event) => {
     const result = trackingData[activeTrackingNumber];
     const method = event.currentTarget.value;
-    const address = document.querySelector("#delivery-address");
     if (method === "branch" && previousDeliveryMethod !== "branch") {
-      addressBeforeBranch = address.value;
+      addressBeforeBranch = deliveryAddressField.value;
       const account = JSON.parse(sessionStorage.getItem("nl-current-account") || "null");
-      const state = account?.type === "personal" ? JSON.parse(sessionStorage.getItem(`nl-personal:${account.login}`) || "null") : null;
-      address.value = state?.preferences?.pickup || result.branch.pickupAddress;
+      const state = account?.type === "personal" ? window.NoLimitPersonalState.read(account.login) : null;
+      deliveryPickup.value = findPickupLocation(state?.preferences?.pickup || result.pickup?.locationId)?.id || pickupLocations[0].id;
     } else if (method === "address" && previousDeliveryMethod === "branch") {
-      address.value = addressBeforeBranch || result.deliveryAddress || "";
+      deliveryAddressField.value = addressBeforeBranch || result.deliveryAddress || "";
     }
     previousDeliveryMethod = method;
-    document.querySelector("#delivery-address-label").firstChild.textContent =
-      method === "branch" ? "Miesto odberu" : "Adresa doručenia";
+    syncDeliveryMethodFields();
   });
-  deliveryForm.addEventListener("submit", (event) => {
+  deliveryPickup.addEventListener("change", updateDeliverySlotOptions);
+  deliveryForm.addEventListener("submit", async (event) => {
     event.preventDefault();
+    clearDeliveryMessage();
+    if (!await window.NoLimitLocationSearch.validateRestrictedAddresses(deliveryForm)) return;
     if (!deliveryForm.reportValidity()) return;
 
+    const method = deliveryMethodField.value;
+    const selectedPickup = pickupLocations.find((location) => location.id === deliveryPickup.value);
     const updatedDelivery = {
-      address: document.querySelector("#delivery-address").value.trim(),
+      address: method === "branch" && selectedPickup
+        ? pickupLocationLabel(selectedPickup)
+        : deliveryAddressField.value.trim(),
+      pickup: method === "branch" ? selectedPickup?.id || "" : "",
       date: document.querySelector("#delivery-date").value,
-      method: document.querySelector("#delivery-method").value
+      method
     };
     const nextDeliveries = { ...savedDeliveries, [activeTrackingNumber]: updatedDelivery };
     try {
@@ -1871,9 +2623,11 @@ if (trackingForm) {
     renderTracking(activeTrackingNumber, trackingData[activeTrackingNumber]);
     deliveryForm.hidden = false;
     clearDeliveryMessage();
-    deliveryMessage.classList.add("is-success");
-    deliveryMessage.textContent = "Zmeny sa uložili v tomto prehliadači; dopravcovi sa neodoslali." +
-      (notified ? "" : " Upozornenie sa nepodarilo uložiť.");
+    window.NoLimitFormFeedback.showSuccess(
+      deliveryMessage,
+      deliveryForm.querySelector('button[type="submit"]'),
+      `Zmeny boli uložené v tomto prehliadači; dopravcovi sa neodoslali.${notified ? "" : " Upozornenie sa nepodarilo uložiť."}`
+    );
   });
 }
 
@@ -1962,15 +2716,24 @@ if (registerForm) {
     updateDemoPasswordHints();
   }
   registerForm.addEventListener("change", updateRegistrationType);
-  registerForm.addEventListener("input", updateDemoPasswordHints);
+  registerForm.addEventListener("input", () => {
+    updateDemoPasswordHints();
+    window.NoLimitFormFeedback.clear(
+      document.querySelector("#register-message"),
+      registerForm.querySelector('button[type="submit"]')
+    );
+  });
   updateRegistrationType();
-  registerForm.addEventListener("submit", (event) => {
+  registerForm.addEventListener("submit", async (event) => {
     event.preventDefault();
     const data = new FormData(registerForm);
     const message = document.querySelector("#register-message");
+    const submitButton = registerForm.querySelector('button[type="submit"]');
+    window.NoLimitFormFeedback.clear(message, submitButton);
     const email = data.get("email").trim().toLowerCase();
     const login = email;
     if (!window.NoLimitFormValidation.validateForm(registerForm)) return;
+    if (!await window.NoLimitLocationSearch.validateRestrictedAddresses(registerForm)) return;
     const dedicatedDemoRegistration = matchesDedicatedDemoBusinessRegistration(registerForm);
     if (getAccounts().some((account) => account.login.toLowerCase() === login || account.email.toLowerCase() === email) &&
         !dedicatedDemoRegistration) {
@@ -1980,8 +2743,12 @@ if (registerForm) {
       return;
     }
     if (dedicatedDemoRegistration) {
-      message.textContent = "Demo firemný účet je pripravený. Prihláste sa pomocou uvedených údajov.";
-      message.classList.add("is-success");
+      window.NoLimitFormFeedback.showSuccess(
+        message,
+        submitButton,
+        "Demo firemný účet je pripravený. Prihláste sa pomocou uvedených údajov.",
+        "Pripravené"
+      );
       return;
     }
     const saved = sessionStorage.getItem("nl-accounts");
@@ -1994,32 +2761,119 @@ if (registerForm) {
       }
     }
     const account = Object.fromEntries(data.entries());
+    const registrationAddress = registerForm.elements.address;
+    if (registrationAddress?.dataset.countryCode === "SK" &&
+        Number.isFinite(Number(registrationAddress.dataset.latitude)) &&
+        Number.isFinite(Number(registrationAddress.dataset.longitude))) {
+      account.addressLocation = {
+        latitude: Number(registrationAddress.dataset.latitude),
+        longitude: Number(registrationAddress.dataset.longitude),
+        countrycode: "SK"
+      };
+    }
     delete account.password;
     delete account.confirm;
     delete account.accountType;
     accounts.push({ ...account, login, email, type: data.get("accountType"), hasStorageService: false });
     sessionStorage.setItem("nl-accounts", JSON.stringify(accounts));
-    message.textContent = "Účet bol vytvorený. Prejdite na prihlásenie.";
-    message.classList.add("is-success");
+    window.NoLimitFormFeedback.showSuccess(message, submitButton, "Účet bol vytvorený. Prejdite na prihlásenie.", "Vytvorené");
   });
 }
 
 if (document.body.dataset.page === "client") {
   const storedClient = sessionStorage.getItem("nl-current-account");
   const client = storedClient ? JSON.parse(storedClient) : null;
+  const accountRequests = client?.login ? window.NoLimitClientRequests.read(client.login) : [];
   const businessDemo = ["demo.logistika", dedicatedDemoBusiness.login].includes(client?.login);
+  if (document.body.dataset.tab === "objednavky" && client?.type === "business") {
+    const ordersBody = document.querySelector("#orders-body");
+    accountRequests.forEach((request) => {
+      const row = document.createElement("tr");
+      row.dataset.clientRequest = "true";
+      row.dataset.status = request.status;
+      const numberCell = document.createElement("td");
+      numberCell.textContent = request.number;
+      const createdCell = document.createElement("td");
+      const createdAt = new Date(request.createdAt);
+      createdCell.textContent = Number.isNaN(createdAt.getTime()) ? request.createdAt :
+        new Intl.DateTimeFormat("sk-SK", { dateStyle: "medium", timeStyle: "short" }).format(createdAt);
+      const statusCell = document.createElement("td");
+      const statusBadge = document.createElement("span");
+      statusBadge.className = "badge badge-status";
+      statusBadge.textContent = request.status;
+      statusCell.append(statusBadge);
+      const noteCell = document.createElement("td");
+      noteCell.textContent = "Odoslaný dopyt; preprava ešte nie je potvrdená.";
+      const detailCell = document.createElement("td");
+      const details = document.createElement("details");
+      details.className = "order-detail";
+      const summary = document.createElement("summary");
+      summary.textContent = "Zobraziť dopyt";
+      summary.setAttribute("aria-label", `Zobraziť dopyt ${request.number}`);
+      const detailFields = document.createElement("dl");
+      detailFields.className = "order-detail-fields";
+      const shipment = request.shipment || {};
+      const formatRequestSchedule = (date, time) => {
+        if (!date) return "Bude upresnený po potvrdení prepravy.";
+        const parsedDate = new Date(`${date}T12:00:00`);
+        const dateLabel = Number.isNaN(parsedDate.getTime()) ? date :
+          new Intl.DateTimeFormat("sk-SK", { dateStyle: "long" }).format(parsedDate);
+        return time ? `${dateLabel} o ${time}` : `${dateLabel}; čas bude upresnený.`;
+      };
+      const appendDetailField = (label, value) => {
+        const field = document.createElement("div");
+        const term = document.createElement("dt");
+        term.textContent = label;
+        const description = document.createElement("dd");
+        description.textContent = value || "Údaj nie je k dispozícii";
+        field.append(term, description);
+        detailFields.append(field);
+      };
+      appendDetailField("Stav", "Čaká na potvrdenie; nejde o potvrdenú prepravu.");
+      appendDetailField("Nakládka", `${request.loadingPlace} · ${formatRequestSchedule(request.loadingDate, request.loadingTime)}`);
+      appendDetailField("Vykládka", `${request.deliveryPlace} · ${formatRequestSchedule(request.deliveryDate, request.deliveryTime)}`);
+      appendDetailField("Typ zásielky", shipment.type);
+      appendDetailField("Počet kusov", String(shipment.pieces || ""));
+      appendDetailField("Hmotnosť", shipment.weightKg ? `${shipment.weightKg} kg` : "");
+      appendDetailField("Rozmery jedného kusa", [shipment.lengthCm, shipment.widthCm, shipment.heightCm].every(Boolean)
+        ? `${shipment.lengthCm} × ${shipment.widthCm} × ${shipment.heightCm} cm`
+        : "");
+      appendDetailField("Balenie", shipment.packagingOther ? `${shipment.packaging} – ${shipment.packagingOther}` : shipment.packaging);
+      const transportLabel = {
+        ltl: "Zberná preprava (LTL)",
+        ftl: "Celovozová preprava (FTL)",
+        unsure: "Neviem, poraďte mi"
+      }[shipment.transport] || shipment.transport;
+      appendDetailField("Preferovaný typ prepravy", transportLabel);
+      appendDetailField("Kontaktný e-mail", request.email);
+      details.append(summary, detailFields);
+      detailCell.append(details);
+      row.append(numberCell, createdCell, statusCell, noteCell, detailCell);
+      ordersBody?.append(row);
+    });
+  }
   if (!businessDemo && ["objednavky", "prepravy", "vratky"].includes(document.body.dataset.tab)) {
     const dataCard = document.querySelector("main .data-card");
-    const demoData = document.querySelector(
-      document.body.dataset.tab === "objednavky" ? ".filter-tools, .table-wrap" :
+    if (document.body.dataset.tab === "objednavky" && dataCard) {
+      document.querySelectorAll("#orders-body tr:not([data-client-request])").forEach((row) => row.remove());
+      const hasRequests = accountRequests.length > 0;
+      document.querySelector(".filter-tools").hidden = !hasRequests;
+      document.querySelector(".table-wrap").hidden = !hasRequests;
+      if (!hasRequests) {
+        const notice = document.createElement("p");
+        notice.textContent = "K účtu zatiaľ nie sú priradené žiadne objednávky ani dopyty.";
+        dataCard.append(notice);
+      }
+    } else {
+      const demoData = document.querySelector(
         document.body.dataset.tab === "vratky" ? ".table-wrap" : ".transport-card-grid"
-    );
-    if (demoData && dataCard) {
-      if (document.body.dataset.tab === "objednavky") dataCard.querySelector(".table-wrap").hidden = true;
-      demoData.hidden = true;
-      const notice = document.createElement("p");
-      notice.textContent = "K účtu nie sú priradené žiadne záznamy.";
-      dataCard.append(notice);
+      );
+      if (demoData && dataCard) {
+        demoData.hidden = true;
+        const notice = document.createElement("p");
+        notice.textContent = "K účtu nie sú priradené žiadne záznamy.";
+        dataCard.append(notice);
+      }
     }
   }
   const accountMessage = document.querySelector("#account-unavailable");
@@ -2048,6 +2902,7 @@ if (document.body.dataset.page === "client") {
     const companyInput = document.querySelector("#profile-company");
     const emailInput = document.querySelector("#profile-email");
     const profileMessage = document.querySelector("#company-profile-message");
+    let profileAddressLocation = currentAccount?.addressLocation || null;
     let profileStorageKey = "";
 
     const profileFields = [
@@ -2071,6 +2926,13 @@ if (document.body.dataset.page === "client") {
     });
     const profileAddress = profileForm.elements.address;
     profileAddress.autocomplete = "street-address";
+    profileAddress.addEventListener("input", () => { profileAddressLocation = null; });
+    profileAddress.addEventListener("locationselected", (event) => {
+      const { latitude, longitude, countrycode } = event.detail || {};
+      profileAddressLocation = Number.isFinite(latitude) && Number.isFinite(longitude) && countrycode === "SK"
+        ? { latitude, longitude, countrycode: "SK" }
+        : null;
+    });
 
     if (currentAccount) {
       profileStorageKey = `nl-company-profile:${currentAccount.login}`;
@@ -2091,6 +2953,7 @@ if (document.body.dataset.page === "client") {
           for (const name of ["ico", "dic", "icDph", "address", "contact", "phone"]) {
             if (typeof parsedProfile[name] === "string") profile[name] = parsedProfile[name];
           }
+          if (parsedProfile.addressLocation) profileAddressLocation = parsedProfile.addressLocation;
         }
       } catch {
         profileMessage.textContent = "Uložené firemné údaje sa nepodarilo načítať. Skontrolujte ich a uložte znova.";
@@ -2105,13 +2968,24 @@ if (document.body.dataset.page === "client") {
       profileMessage.textContent = "Prihlásené firemné údaje sa nepodarilo načítať. Skúste sa prihlásiť znova.";
     }
 
-    profileForm.addEventListener("submit", (event) => {
+    profileForm.addEventListener("submit", async (event) => {
       event.preventDefault();
+      window.NoLimitFormFeedback.clear(profileMessage, profileForm.querySelector('button[type="submit"]'));
       if (!profileForm.reportValidity()) return;
+      if (!await window.NoLimitLocationSearch.validateRestrictedAddresses(profileForm)) return;
       if (!profileStorageKey) {
         profileMessage.textContent = "Firemné údaje sa nedajú uložiť bez platného prihlásenia.";
         profileMessage.classList.remove("is-success");
         return;
+      }
+      if (!profileAddressLocation && profileAddress.dataset.countryCode === "SK" &&
+          Number.isFinite(Number(profileAddress.dataset.latitude)) &&
+          Number.isFinite(Number(profileAddress.dataset.longitude))) {
+        profileAddressLocation = {
+          latitude: Number(profileAddress.dataset.latitude),
+          longitude: Number(profileAddress.dataset.longitude),
+          countrycode: "SK"
+        };
       }
 
       const profile = {
@@ -2121,6 +2995,7 @@ if (document.body.dataset.page === "client") {
       for (const name of ["ico", "dic", "icDph", "address", "contact", "phone"]) {
         profile[name] = profileForm.elements[name].value.trim();
       }
+      profile.addressLocation = profileAddressLocation;
       try {
         localStorage.setItem(profileStorageKey, JSON.stringify(profile));
       } catch {
@@ -2131,9 +3006,15 @@ if (document.body.dataset.page === "client") {
 
       document.querySelector("#account-company").textContent = profile.company;
       document.querySelector("#account-email").textContent = profile.email;
-      profileMessage.textContent = "Firemné údaje boli uložené a predvyplnia sa pri objednávaní prepravy.";
-      profileMessage.classList.add("is-success");
+      window.NoLimitFormFeedback.showSuccess(
+        profileMessage,
+        profileForm.querySelector('button[type="submit"]'),
+        "Firemné údaje boli uložené a predvyplnia sa pri objednávaní prepravy."
+      );
     });
+    profileForm.addEventListener("input", () => window.NoLimitFormFeedback.clear(
+      profileMessage, profileForm.querySelector('button[type="submit"]')
+    ));
   }
 
   const logout = document.querySelector("#logout-link");
@@ -2266,6 +3147,70 @@ if (stockCards.length) {
   updateStockView();
 }
 
+function newClientRequestNumber() {
+  const date = new Date().toISOString().slice(0, 10).replace(/-/g, "");
+  const token = window.crypto?.randomUUID
+    ? window.crypto.randomUUID().replace(/-/g, "").slice(0, 10).toUpperCase()
+    : `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`.toUpperCase();
+  return `NL-${date}-${token}`;
+}
+
+function clientRequestFingerprint(data) {
+  return JSON.stringify(Array.from(data.entries())
+    .filter(([name]) => name !== "request_id")
+    .map(([name, value]) => [name, String(value)]));
+}
+
+function clientRequestFromForm(data, account, number, fingerprint) {
+  const transportCode = String(data.get("transport") || "");
+  const transportLabel = {
+    ltl: "Zberná preprava (LTL)",
+    ftl: "Celovozová preprava (FTL)",
+    unsure: "Neviem, poraďte mi"
+  }[transportCode];
+  const coordinates = (prefix) => {
+    const latitudeText = String(data.get(`${prefix}-latitude`) || "").trim();
+    const longitudeText = String(data.get(`${prefix}-longitude`) || "").trim();
+    if (!latitudeText || !longitudeText) return null;
+    const latitude = Number(latitudeText);
+    const longitude = Number(longitudeText);
+    return Number.isFinite(latitude) && latitude >= -90 && latitude <= 90 &&
+      Number.isFinite(longitude) && longitude >= -180 && longitude <= 180
+      ? { latitude, longitude }
+      : null;
+  };
+  return {
+    number,
+    createdAt: new Date().toISOString(),
+    accountLogin: account.login,
+    accountType: account.type,
+    status: "Čaká na potvrdenie",
+    fingerprint,
+    loadingPlace: String(data.get("loading-place") || "").trim(),
+    loadingCoordinates: coordinates("loading-place"),
+    loadingDate: String(data.get("loading-date") || ""),
+    loadingTime: String(data.get("loading-time") || ""),
+    deliveryPlace: String(data.get("delivery-place") || "").trim(),
+    deliveryCoordinates: coordinates("delivery-place"),
+    deliveryDate: String(data.get("delivery-date") || ""),
+    deliveryTime: String(data.get("delivery-time") || ""),
+    shipment: {
+      type: String(data.get("type") || ""),
+      pieces: Number(data.get("pieces")),
+      weightKg: Number(data.get("calculator_total_weight_kg") || data.get("weight")),
+      lengthCm: Number(data.get("length")),
+      widthCm: Number(data.get("width")),
+      heightCm: Number(data.get("height")),
+      packaging: String(data.get("calculator_packaging") || data.get("type") || ""),
+      packagingOther: String(data.get("calculator_packaging_other") || data.get("packaging_other") || ""),
+      transport: String(data.get("calculator_preferred_transport") || transportLabel || transportCode),
+      hazardousCargo: String(data.get("calculator_hazardous_cargo") || "")
+    },
+    company: String(data.get("company") || account.company || "").trim(),
+    email: String(data.get("email") || account.email || "").trim()
+  };
+}
+
 const shipmentForm = document.querySelector("#shipment-form");
 if (shipmentForm) {
   const shipmentType = document.querySelector("#shipment-type");
@@ -2307,7 +3252,7 @@ if (shipmentForm) {
         if (account.type === "personal") {
           companyField.hidden = true;
           companyInput.disabled = true;
-          const personalState = JSON.parse(sessionStorage.getItem(`nl-personal:${account.login}`) || "null");
+          const personalState = window.NoLimitPersonalState.read(account.login);
           emailInput.value = personalState?.profile?.email || account.email;
           emailInput.dataset.profilePrefill = emailInput.value;
         } else {
@@ -2345,16 +3290,35 @@ if (shipmentForm) {
   }
 
   const submitButton = shipmentForm.querySelector('button[type="submit"]');
+  const message = document.querySelector("#shipment-message");
+  const requestIdInput = shipmentForm.elements.request_id;
+  const distinctAddresses = window.NoLimitAddressPair.bind(
+    shipmentForm,
+    shipmentForm.elements["loading-place"],
+    shipmentForm.elements["delivery-place"]
+  );
   let isSubmitting = false;
+  let pendingRequestNumber = "";
+  let lastSuccessfulFingerprint = "";
+  let lastSuccessfulRequestNumber = "";
+  const clearShipmentFeedback = () => {
+    window.NoLimitFormFeedback.clear(message, submitButton);
+    if (!isSubmitting) {
+      pendingRequestNumber = "";
+      requestIdInput.value = "";
+    }
+  };
+  shipmentForm.addEventListener("input", clearShipmentFeedback);
+  shipmentForm.addEventListener("change", clearShipmentFeedback);
   shipmentForm.addEventListener("submit", async (event) => {
     event.preventDefault();
     if (isSubmitting) return;
+    window.NoLimitFormFeedback.clear(message, submitButton);
+    if (!distinctAddresses.validate()) return;
     if (!await window.NoLimitLocationSearch.validateRestrictedAddresses(shipmentForm)) return;
     const data = new FormData(shipmentForm);
-    const message = document.querySelector("#shipment-message");
     const pieces = Number(data.get("pieces"));
-    const loading = new Date(data.get("loading-time"));
-    const delivery = new Date(data.get("delivery-time"));
+    const scheduleError = shipmentScheduleError(shipmentForm);
     if (!shipmentForm.checkValidity()) {
       message.textContent = "Vyplňte všetky povinné údaje.";
       message.classList.remove("is-success");
@@ -2366,8 +3330,8 @@ if (shipmentForm) {
       message.classList.remove("is-success");
       return;
     }
-    if (!Number.isFinite(loading.getTime()) || !Number.isFinite(delivery.getTime()) || delivery < loading) {
-      message.textContent = "Termín vykládky nemôže byť pred termínom nakládky.";
+    if (scheduleError) {
+      message.textContent = scheduleError;
       message.classList.remove("is-success");
       return;
     }
@@ -2382,8 +3346,7 @@ if (shipmentForm) {
       "calculator_preferred_transport",
       "calculator_hazardous_cargo"
     ].some((name) => String(data.get(name) || "").trim() !== "");
-    const calculatorFlow = new URLSearchParams(window.location.search).get("fromCalculator") === "1" ||
-      shipmentForm.dataset.calculatorPrefilled === "true" || calculatorPayloadPresent;
+    const calculatorFlow = shipmentForm.dataset.calculatorPrefilled === "true" || calculatorPayloadPresent;
     if (calculatorFlow) {
       const transferred = {
         origin: String(data.get("calculator_origin") || "").trim(),
@@ -2416,6 +3379,22 @@ if (shipmentForm) {
       ];
       const validDistance = transferred.distanceValue === "" ||
         (Number.isFinite(Number(transferred.distanceValue)) && Number(transferred.distanceValue) >= 0);
+      const validCoordinatePair = (latitudeName, longitudeName) => {
+        const latitudeValue = String(data.get(latitudeName) || "").trim();
+        const longitudeValue = String(data.get(longitudeName) || "").trim();
+        if (!latitudeValue && !longitudeValue) return true;
+        const latitude = Number(latitudeValue);
+        const longitude = Number(longitudeValue);
+        return Boolean(latitudeValue && longitudeValue && Number.isFinite(latitude) &&
+          latitude >= -90 && latitude <= 90 && Number.isFinite(longitude) &&
+          longitude >= -180 && longitude <= 180);
+      };
+      const validCoordinates = [
+        ["loading-place-latitude", "loading-place-longitude"],
+        ["delivery-place-latitude", "delivery-place-longitude"],
+        ["calculator_origin_latitude", "calculator_origin_longitude"],
+        ["calculator_destination_latitude", "calculator_destination_longitude"]
+      ].every(([latitudeName, longitudeName]) => validCoordinatePair(latitudeName, longitudeName));
       const normalizePlace = (value) => String(value)
         .normalize("NFD")
         .replace(/[\u0300-\u036f]/g, "")
@@ -2442,7 +3421,8 @@ if (shipmentForm) {
           String(data.get("packaging_other") || "").trim() === transferred.packagingOther)) &&
         validTransport.includes(transferred.transport) &&
         validHazard.includes(transferred.hazard) &&
-        validDistance;
+        validDistance &&
+        validCoordinates;
 
       if (!transferredValid) {
         message.textContent = "Prenesené parametre prepravy nie sú platné alebo sa nezhodujú. Vráťte sa do kalkulačky a údaje preneste znova.";
@@ -2451,6 +3431,45 @@ if (shipmentForm) {
         return;
       }
     }
+
+    const fingerprint = clientRequestFingerprint(data);
+    let orderAccount = null;
+    try {
+      const currentAccount = JSON.parse(sessionStorage.getItem("nl-current-account") || "null");
+      if (currentAccount && typeof currentAccount.login === "string" &&
+          ["personal", "business"].includes(currentAccount.type)) {
+        orderAccount = currentAccount;
+      }
+    } catch {
+      orderAccount = null;
+    }
+    if (orderAccount) {
+      const existingRequest = window.NoLimitClientRequests.findDuplicate(orderAccount.login, fingerprint);
+      if (existingRequest) {
+        lastSuccessfulFingerprint = fingerprint;
+        lastSuccessfulRequestNumber = existingRequest.number;
+        pendingRequestNumber = existingRequest.number;
+        window.NoLimitFormFeedback.showSuccess(
+          message,
+          submitButton,
+          `Dopyt ${existingRequest.number} už je uložený so stavom „Čaká na potvrdenie“. Nejde o potvrdenú prepravu.`,
+          "Už odoslané"
+        );
+        return;
+      }
+    }
+    if (fingerprint === lastSuccessfulFingerprint) {
+      window.NoLimitFormFeedback.showSuccess(
+        message,
+        submitButton,
+        `Dopyt ${lastSuccessfulRequestNumber} už bol odoslaný.`,
+        "Už odoslané"
+      );
+      return;
+    }
+    if (!pendingRequestNumber) pendingRequestNumber = newClientRequestNumber();
+    requestIdInput.value = pendingRequestNumber;
+    data.set("request_id", pendingRequestNumber);
 
     isSubmitting = true;
     if (submitButton) submitButton.disabled = true;
@@ -2467,8 +3486,33 @@ if (shipmentForm) {
         message.textContent = "Formspree odoslanie nepotvrdilo. Vaše údaje zostali vo formulári; skúste to znova.";
         return;
       }
-      message.textContent = "Dopyt bol úspešne odoslaný. Toto potvrdenie sa týka odoslania formulára, nie prijatia prepravy dopravcom.";
-      message.classList.add("is-success");
+      let successMessage = `Dopyt ${pendingRequestNumber} bol odoslaný.`;
+      lastSuccessfulFingerprint = fingerprint;
+      lastSuccessfulRequestNumber = pendingRequestNumber;
+      let requestSaved = false;
+      if (orderAccount) {
+        const requestRecord = clientRequestFromForm(data, orderAccount, pendingRequestNumber, fingerprint);
+        try {
+          const savedRequest = window.NoLimitClientRequests.save(orderAccount.login, requestRecord);
+          lastSuccessfulRequestNumber = savedRequest.record.number;
+          requestSaved = true;
+          successMessage = `Dopyt ${savedRequest.record.number} bol uložený v klientskej zóne so stavom „Čaká na potvrdenie“. Nejde o potvrdenú prepravu.`;
+        } catch {
+          successMessage = `Dopyt ${pendingRequestNumber} bol odoslaný, ale jeho záznam sa nepodarilo uložiť do klientskej zóny. Skopírujte si číslo dopytu a kontaktujte podporu.`;
+        }
+      } else {
+        successMessage = `Dopyt ${pendingRequestNumber} bol odoslaný, ale bez prihláseného účtu ho nemožno priradiť do klientskej zóny.`;
+      }
+      window.NoLimitFormFeedback.showSuccess(message, submitButton, successMessage, "Odoslané");
+      if (requestSaved) {
+        const clientLink = document.createElement("a");
+        clientLink.className = "text-button";
+        clientLink.href = orderAccount.type === "personal"
+          ? "osobny-ucet.html#moje-zasielky"
+          : "objednavky.html";
+        clientLink.textContent = "Otvoriť dopyt v klientskej zóne";
+        message.append(clientLink);
+      }
       try {
         sessionStorage.removeItem("nl-shipment-calculator");
         sessionStorage.removeItem("nl-order-completion");
